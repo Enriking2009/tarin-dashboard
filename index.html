@@ -144,6 +144,13 @@
     .food-result-name { font-size: 15px; }
     .food-result-macros { gap: 14px; font-size: 12px; }
     .food-result-add { width: 36px; height: 36px; border-radius: 10px; font-size: 20px; }
+    .exercise-result { padding: 14px; gap: 14px; border-radius: 14px; }
+    .exercise-result-name { font-size: 15px; }
+    .exercise-result-meta { gap: 12px; font-size: 12px; }
+    .exercise-muscle { padding: 3px 10px; font-size: 11px; }
+    .exercise-equipment { padding: 3px 10px; font-size: 11px; }
+    .exercise-type { padding: 3px 10px; font-size: 11px; }
+    .exercise-result-add { width: 36px; height: 36px; border-radius: 10px; font-size: 20px; }
     .ai-insight { padding: 16px; border-radius: 16px; }
     .ai-insight-title { font-size: 14px; }
     .ai-insight-text { font-size: 14px; line-height: 1.6; }
@@ -576,6 +583,17 @@
   .food-result-macro .dot { width: 6px; height: 6px; border-radius: 50%; }
   .food-result-add { width: 32px; height: 32px; border-radius: 9px; background: var(--accent); color: #080d14; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; font-size: 18px; font-weight: 700; line-height: 1; }
   .food-result-add:active { transform: scale(0.95); }
+
+  .exercise-result { display: flex; align-items: center; gap: 12px; padding: 12px; background: rgba(255,255,255,.04); border: 1px solid var(--card-border); border-radius: 12px; margin-bottom: 8px; cursor: pointer; transition: background .15s; }
+  .exercise-result:active { background: rgba(255,255,255,.08); }
+  .exercise-result-info { flex: 1; min-width: 0; }
+  .exercise-result-name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .exercise-result-meta { display: flex; gap: 10px; margin-top: 4px; font-size: 11px; color: var(--text-dim); flex-wrap: wrap; }
+  .exercise-muscle { background: rgba(0,145,168,.2); color: var(--accent); padding: 2px 8px; border-radius: 100px; font-weight: 600; }
+  .exercise-equipment { background: rgba(91,140,255,.2); color: var(--accent-2); padding: 2px 8px; border-radius: 100px; font-size: 10px; }
+  .exercise-type { background: rgba(255,255,255,.1); color: var(--text-dim); padding: 2px 8px; border-radius: 100px; font-size: 10px; }
+  .exercise-result-add { width: 32px; height: 32px; border-radius: 9px; background: var(--accent-2); color: #080d14; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; font-size: 18px; font-weight: 700; line-height: 1; }
+  .exercise-result-add:active { transform: scale(0.95); }
 
   /* AI Insight card */
   .ai-insight { background: linear-gradient(135deg, rgba(0,145,168,.15), rgba(31,79,184,.15)); border: 1px solid rgba(0,145,168,.3); border-radius: 14px; padding: 14px; margin-top: 12px; position: relative; overflow: hidden; }
@@ -1112,6 +1130,7 @@
   <div class="sheet-content">
     <form id="form-workout" novalidate>
       <div class="form-group"><label class="form-label">Deporte</label><div class="chip-group" id="workout-sport-chips" role="radiogroup" aria-label="Selecciona deporte"></div><input type="hidden" name="sport" id="workout-sport" required><span class="error-text" id="err-sport">Selecciona un deporte</span></div>
+      <div class="form-group"><label class="form-label">Buscar ejercicio</label><input class="input" type="text" name="exercise_search" id="exercise-search" placeholder="Ej: press banca, dominadas, sentadilla, curl..." autocomplete="off"><div id="exercise-results" style="margin-top:8px;max-height:240px;overflow-y:auto;display:none;"></div></div>
       <div class="form-row">
         <div class="form-group"><label class="form-label">Fecha</label><input class="input" type="date" name="date" id="workout-date" required></div>
         <div class="form-group"><label class="form-label">Hora inicio</label><input class="input" type="time" name="time" id="workout-time" required></div>
@@ -1229,57 +1248,779 @@ const STORAGE = {
 };
 
 // ============================================================
-// LOCAL FOOD DATABASE (for $0 AI calorie estimation)
+// LOCAL FOOD DATABASE (for $0 AI calorie estimation) - 300+ items
 // ============================================================
 const FOOD_DB = [
-  // Proteínas
-  {name:"pechuga pollo",kcal:165,p:31,c:0,f:3.6,per:100,tags:["pollo","carne","proteína"]},
-  {name:"muslo pollo",kcal:209,p:26,c:0,f:10.9,per:100,tags:["pollo","carne"]},
-  {name:"ternera magra",kcal:180,p:26,c:0,f:8,per:100,tags:["ternera","carne","proteína"]},
-  {name:"cerdo magro",kcal:190,p:27,c:0,f:9,per:100,tags:["cerdo","carne"]},
-  {name:"huevo",kcal:155,p:13,c:1.1,f:11,per:100,tags:["huevo","proteína"]},
-  {name:"clara huevo",kcal:52,p:11,c:0.7,f:0.2,per:100,tags:["huevo","clara","proteína"]},
-  {name:"atún lata natural",kcal:116,p:25.5,c:0,f:0.8,per:100,tags:["atún","pescado","conserva"]},
-  {name:"salmón",kcal:208,p:20,c:0,f:13,per:100,tags:["salmón","pescado","omega3"]},
-  {name:"merluza",kcal:70,p:16,c:0,f:0.6,per:100,tags:["pescado","blanco","proteína"]},
-  {name:"gambas",kcal:99,p:24,c:0.2,f:0.3,per:100,tags:["marisco","proteína"]},
-  {name:"yogur griego 0%",kcal:59,p:10,c:3.6,f:0.4,per:100,tags:["yogur","lácteo","proteína"]},
-  {name:"queso fresco batido 0%",kcal:70,p:12,c:3,f:0.2,per:100,tags:["queso","lácteo","proteína"]},
-  {name:"tofu",kcal:76,p:8,c:1.9,f:4.8,per:100,tags:["tofu","vegano","proteína"]},
-  {name:"lentejas cocidas",kcal:116,p:9,c:20,f:0.4,per:100,tags:["legumbre","vegano"]},
-  {name:"garbanzos cocidos",kcal:164,p:9,c:27,f:2.6,per:100,tags:["legumbre","vegano"]},
-  {name:"proteína whey",kcal:380,p:80,c:5,f:5,per:100,tags:["suplemento","proteína"]},
-  // Hidratos
-  {name:"arroz blanco cocido",kcal:130,p:2.7,c:28,f:0.3,per:100,tags:["arroz","cereal","hidrato"]},
-  {name:"arroz integral cocido",kcal:111,p:2.6,c:23,f:0.9,per:100,tags:["arroz","integral","cereal"]},
-  {name:"pasta cocida",kcal:158,p:5.8,c:31,f:0.9,per:100,tags:["pasta","cereal","hidrato"]},
-  {name:"pan integral",kcal:247,p:13,c:41,f:3.3,per:100,tags:["pan","integral","cereal"]},
-  {name:"pan blanco",kcal:265,p:9,c:49,f:3.2,per:100,tags:["pan","cereal"]},
-  {name:"avena",kcal:389,p:16.9,c:66,f:6.9,per:100,tags:["avena","cereal","desayuno"]},
-  {name:"patata cocida",kcal:87,p:2,c:20,f:0.1,per:100,tags:["patata","tubérculo","hidrato"]},
-  {name:"batata asada",kcal:90,p:2,c:21,f:0.1,per:100,tags:["batata","boniato","tubérculo"]},
-  {name:"plátano",kcal:89,p:1.1,c:23,f:0.3,per:100,tags:["fruta","plátano","potasio"]},
-  {name:"manzana",kcal:52,p:0.3,c:14,f:0.2,per:100,tags:["fruta","manzana"]},
-  {name:"arándanos",kcal:57,p:0.7,c:14,f:0.3,per:100,tags:["fruta","bayas","antioxidantes"]},
-  // Grasas
-  {name:"aceite oliva virgen",kcal:884,p:0,c:0,f:100,per:100,tags:["aceite","oliva","grasa saludable"]},
-  {name:"aceite coco",kcal:862,p:0,c:0,f:100,per:100,tags:["aceite","coco","grasa"]},
-  {name:"aguacate",kcal:160,p:2,c:8.5,f:14.7,per:100,tags:["aguacate","fruta","grasa saludable"]},
-  {name:"almendras",kcal:579,p:21,c:22,f:50,per:100,tags:["frutos secos","almendras","grasa"]},
-  {name:"nueces",kcal:654,p:15,c:14,f:65,per:100,tags:["frutos secos","nueces","omega3"]},
-  {name:"mantequilla maní",kcal:588,p:25,c:20,f:50,per:100,tags:["mantequilla","cacahuete","grasa"]},
-  {name:"queso curado",kcal:402,p:25,c:1.3,f:33,per:100,tags:["queso","lácteo","grasa"]},
-  // Comidas compuestas típicas
-  {name:"tortilla patata 2 huevos",kcal:320,p:16,c:28,f:16,per:1,tags:["tortilla","plato","español"]},
-  {name:"lentejas con chorizo",kcal:180,p:12,c:20,f:6,per:100,tags:["lentejas","plato","cuchara"]},
-  {name:"paella mixta",kcal:150,p:8,c:18,f:5,per:100,tags:["paella","arroz","plato"]},
-  {name:"ensalada mixta",kcal:40,p:1.5,c:3,f:2.5,per:100,tags:["ensalada","verdura","ligero"]},
-  {name:"gazpacho",kcal:45,p:1,c:6,f:2,per:100,tags:["gazpacho","sopa","frío"]},
-  {name:"salmorejo",kcal:85,p:2,c:7,f:5,per:100,tags:["salmorejo","tomate","pan"]},
-  // Snacks
-  {name:"barrita proteína",kcal:200,p:20,c:18,f:6,per:1,tags:["barrita","snack","proteína"]},
-  {name:"gel energía",kcal:90,p:0,c:22,f:0,per:1,tags:["gel","deporte","hidrato"]},
-  {name:"bebida isotónica",kcal:25,p:0,c:6,f:0,per:100,tags:["isotónica","deporte","hidratación"]},
+  // ===== CARNES Y AVES =====
+  {name:"pechuga pollo",kcal:165,p:31,c:0,f:3.6,per:100,tags:["pollo","carne","proteína","plancha"]},
+  {name:"muslo pollo sin piel",kcal:177,p:25,c:0,f:8,per:100,tags:["pollo","carne","muslo"]},
+  {name:"muslo pollo con piel",kcal:225,p:23,c:0,f:14,per:100,tags:["pollo","carne","muslo","piel"]},
+  {name:"alas pollo",kcal:203,p:30,c:0,f:8.1,per:100,tags:["pollo","alas"]},
+  {name:"pavo pechuga",kcal:104,p:23,c:0,f:1,per:100,tags:["pavo","fiambre","proteína"]},
+  {name:"pavo jamón",kcal:107,p:22,c:2,f:1,per:100,tags:["pavo","fiambre","sándwich"]},
+  {name:"ternera magra",kcal:180,p:26,c:0,f:8,per:100,tags:["ternera","carne roja","proteína"]},
+  {name:"ternera entraña",kcal:275,p:20,c:0,f:21,per:100,tags:["ternera","carne roja","grasa"]},
+  {name:"ternera chuletón",kcal:250,p:20,c:0,f:18,per:100,tags:["ternera","carne roja","hueso"]},
+  {name:"carne picada ternera 5%",kcal:180,p:24,c:0,f:9,per:100,tags:["ternera","picada","hamburguesa"]},
+  {name:"carne picada ternera 15%",kcal:250,p:20,c:0,f:18,per:100,tags:["ternera","picada","hamburguesa"]},
+  {name:"cerdo lomo",kcal:190,p:27,c:0,f:9,per:100,tags:["cerdo","lomo","proteína"]},
+  {name:"cerdo solomillo",kcal:143,p:26,c:0,f:4,per:100,tags:["cerdo","solomillo","magro"]},
+  {name:"cerdo panceta",kcal:518,p:9,c:0,f:53,per:100,tags:["cerdo","panceta","grasa","tocino"]},
+  {name:"chorizo",kcal:455,p:24,c:2,f:38,per:100,tags:["chorizo","embutido","cerdo","picante"]},
+  {name:"salchichón",kcal:407,p:22,c:1,f:34,per:100,tags:["salchichón","embutido","cerdo"]},
+  {name:"fuet",kcal:410,p:25,c:1,f:33,per:100,tags:["fuet","embutido","cataluña"]},
+  {name:"jamón serrano",kcal:145,p:31,c:0,f:2.5,per:100,tags:["jamón","serrano","ibérico","proteína"]},
+  {name:"jamón ibérico bellota",kcal:250,p:30,c:0,f:16,per:100,tags:["jamón","ibérico","bellota","premium"]},
+  {name:"jamón york",kcal:100,p:18,c:1,f:2.5,per:100,tags:["jamón","york","fiambre","sándwich"]},
+  {name:"mortadela",kcal:288,p:13,c:3,f:24,per:100,tags:["mortadela","fiambre","italia"]},
+  {name:"conejo",kcal:136,p:21,c:0,f:5.5,per:100,tags:["conejo","caza","magro"]},
+  {name:"cordero pierna",kcal:250,p:25,c:0,f:16,per:100,tags:["cordero","carne roja"]},
+  {name:"cordero chuleta",kcal:290,p:22,c:0,f:22,per:100,tags:["cordero","chuleta","grasa"]},
+
+  // ===== PESCADOS Y MARISCOS =====
+  {name:"salmón fresco",kcal:208,p:20,c:0,f:13,per:100,tags:["salmón","pescado azul","omega3"]},
+  {name:"salmón ahumado",kcal:117,p:18,c:0,f:4.5,per:100,tags:["salmón","ahumado","desayuno"]},
+  {name:"atún fresco",kcal:144,p:23,c:0,f:5,per:100,tags:["atún","pescado azul","proteína"]},
+  {name:"atún lata natural",kcal:116,p:25.5,c:0,f:0.8,per:100,tags:["atún","lata","conserva","despensa"]},
+  {name:"atún lata aceite",kcal:198,p:25,c:0,f:10,per:100,tags:["atún","lata","aceite","conserva"]},
+  {name:"bonito norte",kcal:170,p:23,c:0,f:8,per:100,tags:["bonito","conserva","premium"]},
+  {name:"merluza",kcal:70,p:16,c:0,f:0.6,per:100,tags:["merluza","pescado blanco","magro"]},
+  {name:"bacalao fresco",kcal:82,p:18,c:0,f:0.7,per:100,tags:["bacalao","pescado blanco"]},
+  {name:"bacalao salado",kcal:135,p:29,c:0,f:1,per:100,tags:["bacalao","salado","desalado"]},
+  {name:"lubina",kcal:97,p:18,c:0,f:2.5,per:100,tags:["lubina","pescado blanco","horno"]},
+  {name:"dorada",kcal:96,p:18,c:0,f:2.5,per:100,tags:["dorada","pescado blanco","horno"]},
+  {name:"sardinas frescas",kcal:185,p:18,c:0,f:12,per:100,tags:["sardinas","pescado azul","plancha"]},
+  {name:"sardinas lata aceite",kcal:208,p:23,c:0,f:12,per:100,tags:["sardinas","lata","conserva"]},
+  {name:"boquerones fritos",kcal:170,p:16,c:5,f:9,per:100,tags:["boquerones","fritos","tapa"]},
+  {name:"boquerones vinagre",kcal:110,p:20,c:0,f:3,per:100,tags:["boquerones","vinagre","tapa"]},
+  {name:"pulpo cocido",kcal:70,p:16,c:2,f:1,per:100,tags:["pulpo","marisco","galicia"]},
+  {name:"calamares a la romana",kcal:175,p:15,c:8,f:9,per:100,tags:["calamares","fritos","tapa"]},
+  {name:"calamares plancha",kcal:92,p:16,c:3,f:1.5,per:100,tags:["calamares","plancha","magro"]},
+  {name:"gambas cocidas",kcal:99,p:24,c:0.2,f:0.3,per:100,tags:["gambas","marisco","cocidas"]},
+  {name:"gambas plancha",kcal:110,p:24,c:0,f:1.5,per:100,tags:["gambas","plancha","ajo"]},
+  {name:"langostinos",kcal:95,p:20,c:0,f:1.5,per:100,tags:["langostinos","marisco","plancha"]},
+  {name:"mejillones vapor",kcal:86,p:12,c:3.5,f:2,per:100,tags:["mejillones","marisco","vapor"]},
+  {name:"almejas",kcal:53,p:10,c:2,f:0.5,per:100,tags:["almejas","marisco","salsa"]},
+  {name:"vieiras",kcal:69,p:12,c:3,f:0.5,per:100,tags:["vieiras","marisco","horno"]},
+  {name:"cangrejo",kcal:87,p:18,c:0,f:1,per:100,tags:["cangrejo","marisco","ensalada"]},
+
+  // ===== HUEVOS Y LÁCTEOS =====
+  {name:"huevo entero",kcal:155,p:13,c:1.1,f:11,per:100,tags:["huevo","proteína","desayuno"]},
+  {name:"clara huevo",kcal:52,p:11,c:0.7,f:0.2,per:100,tags:["clara","huevo","proteína pura"]},
+  {name:"yema huevo",kcal:322,p:16,c:0.6,f:28,per:100,tags:["yema","huevo","grasa"]},
+  {name:"huevo cocido",kcal:155,p:13,c:1.1,f:11,per:1,tags:["huevo","cocido","snack"]},
+  {name:"huevo frito",kcal:196,p:14,c:0.8,f:15,per:1,tags:["huevo","frito","aceite"]},
+  {name:"tortilla francesa 2 huevos",kcal:220,p:18,c:1,f:16,per:1,tags:["tortilla","francesa","cena"]},
+  {name:"revuelto huevos",kcal:180,p:15,c:2,f:12,per:100,tags:["revuelto","huevos","desayuno"]},
+  {name:"yogur natural desnatado",kcal:37,p:4.5,c:4,f:0,per:100,tags:["yogur","desnatado","ligero"]},
+  {name:"yogur natural entero",kcal:61,p:3.5,c:4.7,f:3.3,per:100,tags:["yogur","entero","natural"]},
+  {name:"yogur griego 0%",kcal:59,p:10,c:3.6,f:0.4,per:100,tags:["yogur","griego","proteína","postre"]},
+  {name:"yogur griego 2%",kcal:73,p:9,c:4,f:3,per:100,tags:["yogur","griego","natural"]},
+  {name:"yogur griego 5%",kcal:90,p:8,c:4,f:5,per:100,tags:["yogur","griego","cremoso"]},
+  {name:"kefir",kcal:41,p:3.5,c:4,f:1,per:100,tags:["kefir","probiótico","bebida"]},
+  {name:"queso fresco batido 0%",kcal:70,p:12,c:3,f:0.2,per:100,tags:["queso","fresco","batido","proteína"]},
+  {name:"queso fresco batido 2%",kcal:90,p:11,c:3,f:4,per:100,tags:["queso","fresco","batido"]},
+  {name:"queso fresco tipo burgos",kcal:98,p:11,c:3.5,f:5,per:100,tags:["queso","burgos","fresco"]},
+  {name:"queso curado manchego",kcal:402,p:25,c:1.3,f:33,per:100,tags:["queso","curado","manchego","tapa"]},
+  {name:"queso semicurado",kcal:350,p:24,c:1.5,f:27,per:100,tags:["queso","semicurado"]},
+  {name:"queso tierno",kcal:280,p:18,c:2,f:22,per:100,tags:["queso","tierno","blando"]},
+  {name:"mozzarella fresca",kcal:280,p:17,c:3,f:22,per:100,tags:["mozzarella","pizza","ensalada"]},
+  {name:"mozzarella light",kcal:180,p:24,c:3,f:8,per:100,tags:["mozzarella","light","proteína"]},
+  {name:"queso feta",kcal:264,p:14,c:4,f:21,per:100,tags:["feta","griego","ensalada"]},
+  {name:"queso cabra",kcal:364,p:22,c:2,f:30,per:100,tags:["cabra","queso","tosta"]},
+  {name:"ricotta",kcal:174,p:11,c:3,f:13,per:100,tags:["ricotta","italia","postre"]},
+  {name:"cottage cheese",kcal:98,p:11,c:3.4,f:4.3,per:100,tags:["cottage","proteína","fit"]},
+  {name:"leche entera",kcal:61,p:3.3,c:4.8,f:3.3,per:100,tags:["leche","entera","desayuno"]},
+  {name:"leche semidesnatada",kcal:46,p:3.3,c:4.8,f:1.5,per:100,tags:["leche","semidesnatada"]},
+  {name:"leche desnatada",kcal:34,p:3.4,c:5,f:0.1,per:100,tags:["leche","desnatada","light"]},
+  {name:"leche soja sin azúcar",kcal:33,p:3.3,c:0,f:1.8,per:100,tags:["leche","soja","vegana"]},
+  {name:"leche almendra sin azúcar",kcal:13,p:0.4,c:0,f:1.1,per:100,tags:["leche","almendra","vegana","light"]},
+  {name:"leche avena",kcal:48,p:1,c:7,f:1.5,per:100,tags:["leche","avena","vegana"]},
+  {name:"nata cocinar 18%",kcal:180,p:2.5,c:3,f:18,per:100,tags:["nata","cocinar","salsa"]},
+  {name:"nata montar 35%",kcal:340,p:2,c:3,f:35,per:100,tags:["nata","montar","postre"]},
+  {name:"mantequilla",kcal:717,p:0.9,c:0.1,f:81,per:100,tags:["mantequilla","grasa","tostada"]},
+  {name:"margarina",kcal:700,p:0.3,c:0,f:78,per:100,tags:["margarina","untar"]},
+
+  // ===== LEGUMBRES =====
+  {name:"lentejas cocidas",kcal:116,p:9,c:20,f:0.4,per:100,tags:["lentejas","legumbre","cuchara","vegano"]},
+  {name:"lentejas secas crudas",kcal:353,p:25,c:60,f:1,per:100,tags:["lentejas","crudas","despensa"]},
+  {name:"garbanzos cocidos",kcal:164,p:9,c:27,f:2.6,per:100,tags:["garbanzos","legumbre","hummus","vegano"]},
+  {name:"garbanzos secos crudos",kcal:364,p:19,c:61,f:6,per:100,tags:["garbanzos","crudos","despensa"]},
+  {name:"alubias blancas cocidas",kcal:139,p:9,c:25,f:0.5,per:100,tags:["alubias","blancas","fabada","vegano"]},
+  {name:"alubias rojas cocidas",kcal:127,p:9,c:23,f:0.5,per:100,tags:["alubias","rojas","chili","vegano"]},
+  {name:"judías verdes cocidas",kcal:31,p:1.8,c:7,f:0.2,per:100,tags:["judías","verdes","verdura","guarnición"]},
+  {name:"guisantes cocidos",kcal:84,p:5.4,c:14,f:0.4,per:100,tags:["guisantes","verdura","proteína vegetal"]},
+  {name:"habas cocidas",kcal:88,p:7,c:15,f:0.6,per:100,tags:["habas","primavera","vegano"]},
+  {name:"soja cocida",kcal:173,p:16.6,c:9.9,f:9,per:100,tags:["soja","legumbre","proteína completa"]},
+  {name:"tofu firme",kcal:76,p:8,c:1.9,f:4.8,per:100,tags:["tofu","soja","vegano","proteína"]},
+  {name:"tofu sedoso",kcal:55,p:5,c:2,f:3,per:100,tags:["tofu","sedoso","sopa","vegano"]},
+  {name:"tempeh",kcal:193,p:20,c:9,f:11,per:100,tags:["tempeh","soja","fermentado","vegano"]},
+  {name:"heura",kcal:120,p:20,c:3,f:2.5,per:100,tags:["heura","vegano","carne vegetal"]},
+  {name:"hamburguesa vegetal",kcal:200,p:15,c:15,f:9,per:100,tags:["vegano","hamburguesa","proteína"]},
+  {name:"falafel",kcal:333,p:13,c:32,f:18,per:100,tags:["falafel","garbanzos","frito","vegano"]},
+  {name:"hummus",kcal:166,p:8,c:14,f:9.6,per:100,tags:["hummus","garbanzos","untar","vegano"]},
+
+  // ===== CEREALES Y DERIVADOS =====
+  {name:"arroz blanco cocido",kcal:130,p:2.7,c:28,f:0.3,per:100,tags:["arroz","blanco","cereal","guarnición"]},
+  {name:"arroz integral cocido",kcal:111,p:2.6,c:23,f:0.9,per:100,tags:["arroz","integral","fibra","cereal"]},
+  {name:"arroz basmati cocido",kcal:121,p:3.5,c:25,f:0.4,per:100,tags:["arroz","basmati","indio"]},
+  {name:"arroz salvaje cocido",kcal:101,p:4,c:21,f:0.3,per:100,tags:["arroz","salvaje","especial"]},
+  {name:"arroz vaporizado cocido",kcal:110,p:2.5,c:24,f:0.3,per:100,tags:["arroz","vaporizado","no se pasa"]},
+  {name:"pasta cocida",kcal:158,p:5.8,c:31,f:0.9,per:100,tags:["pasta","cereal","italiana"]},
+  {name:"pasta integral cocida",kcal:124,p:5.5,c:27,f:1.5,per:100,tags:["pasta","integral","fibra"]},
+  {name:"pasta legumbres cocida",kcal:140,p:10,c:25,f:1.5,per:100,tags:["pasta","lentejas","proteína","vegano"]},
+  {name:"fideos cocidos",kcal:138,p:4.5,c:28,f:1,per:100,tags:["fideos","sopa","asiático"]},
+  {name:"cuscús cocido",kcal:112,p:3.8,c:23,f:0.2,per:100,tags:["cuscús","norte africa","rápido"]},
+  {name:"quinoa cocida",kcal:120,p:4.4,c:21.3,f:1.9,per:100,tags:["quinoa","pseudocereal","proteína completa"]},
+  {name:"pan blanco barra",kcal:265,p:9,c:49,f:3.2,per:100,tags:["pan","blanco","barra","básico"]},
+  {name:"pan integral",kcal:247,p:13,c:41,f:3.3,per:100,tags:["pan","integral","fibra","sándwich"]},
+  {name:"pan centeno",kcal:259,p:12,c:48,f:3.3,per:100,tags:["pan","centeno","denso","nórdico"]},
+  {name:"pan pita",kcal:275,p:9,c:56,f:1.2,per:100,tags:["pan","pita","bolsillo","kebab"]},
+  {name:"pan hamburguesa",kcal:260,p:9,c:50,f:3.5,per:100,tags:["pan","hamburguesa","brunch"]},
+  {name:"pan molde integral",kcal:240,p:12,c:42,f:3.5,per:100,tags:["pan","molde","sándwich","integral"]},
+  {name:"tortilla trigo",kcal:300,p:8,c:50,f:8,per:100,tags:["tortilla","trigo","wrap","mexicano"]},
+  {name:"tortilla maíz",kcal:218,p:5.7,c:45,f:2.9,per:100,tags:["tortilla","maíz","taco","mexicano"]},
+  {name:"avena copos",kcal:389,p:16.9,c:66,f:6.9,per:100,tags:["avena","copos","desayuno","porridge"]},
+  {name:"avena instantánea",kcal:375,p:13,c:68,f:6,per:100,tags:["avena","instantánea","rápida"]},
+  {name:"muesli sin azúcar",kcal:350,p:11,c:60,f:7,per:100,tags:["muesli","desayuno","cereales"]},
+  {name:"granola",kcal:450,p:10,c:65,f:18,per:100,tags:["granola","desayuno","dulce","calórico"]},
+  {name:"cornflakes",kcal:357,p:7,c:84,f:0.7,per:100,tags:["cornflakes","cereales","desayuno","azucarados"]},
+  {name:"copos maíz azucarados",kcal:370,p:6,c:87,f:1,per:100,tags:["cereales","niños","azúcar"]},
+  {name:"galletas maría",kcal:430,p:7,c:72,f:13,per:100,tags:["galletas","maría","desayuno","café"]},
+  {name:"galletas integrales",kcal:420,p:8,c:65,f:14,per:100,tags:["galletas","integrales","fibra"]},
+  {name:"tostadas integrales",kcal:380,p:12,c:68,f:8,per:100,tags:["tostadas","integrales","crujiente"]},
+  {name:"pan tostado",kcal:290,p:10,c:55,f:4,per:100,tags:["pan","tostado","desayuno"]},
+  {name:"bizcocho casero",kcal:290,p:5,c:45,f:10,per:100,tags:["bizcocho","casero","postre","merienda"]},
+  {name:"magdalena",kcal:380,p:5,c:50,f:18,per:100,tags:["magdalena","desayuno","merienda","dulce"]},
+  {name:"croissant",kcal:406,p:8,c:45,f:21,per:100,tags:["croissant","francés","mantequilla","desayuno"]},
+  {name:"napolitana chocolate",kcal:420,p:6,c:48,f:22,per:100,tags:["napolitana","chocolate","bollería","dulce"]},
+  {name:"ensaimada",kcal:350,p:7,c:48,f:15,per:100,tags:["ensaimada","mallorca","bollería","dulce"]},
+
+  // ===== TUBÉRCULOS Y RAÍCES =====
+  {name:"patata cocida",kcal:87,p:2,c:20,f:0.1,per:100,tags:["patata","cocida","guarnición","saciante"]},
+  {name:"patata asada",kcal:93,p:2.5,c:21,f:0.1,per:100,tags:["patata","asada","horno","piel"]},
+  {name:"patata frita casera",kcal:280,p:3.5,c:35,f:14,per:100,tags:["patata","frita","aceite","calórica"]},
+  {name:"patatas fritas bolsa",kcal:530,p:6,c:53,f:34,per:100,tags:["patatas","bolsa","snack","ultraprocesado"]},
+  {name:"puré patata",kcal:88,p:2,c:18,f:1.5,per:100,tags:["puré","patata","mantequilla","leche"]},
+  {name:"batata asada",kcal:90,p:2,c:21,f:0.1,per:100,tags:["batata","boniato","asada","dulce"]},
+  {name:"batata frita",kcal:200,p:2,c:28,f:9,per:100,tags:["batata","frita","snack"]},
+  {name:"yuca cocida",kcal:160,p:1.4,c:38,f:0.3,per:100,tags:["yuca","mandioca","tropical"]},
+  {name:"ñame cocido",kcal:118,p:1.5,c:28,f:0.2,per:100,tags:["ñame","tropical","africa"]},
+
+  // ===== FRUTAS =====
+  {name:"plátano",kcal:89,p:1.1,c:23,f:0.3,per:100,tags:["plátano","fruta","potasio","pre-entreno"]},
+  {name:"plátano macho frito",kcal:200,p:1,c:30,f:9,per:100,tags:["plátano","macho","frito","latino"]},
+  {name:"manzana",kcal:52,p:0.3,c:14,f:0.2,per:100,tags:["manzana","fruta","fibra","snack"]},
+  {name:"manzana asada",kcal:60,p:0.3,c:15,f:0.2,per:100,tags:["manzana","asada","postre","ligero"]},
+  {name:"pera",kcal:57,p:0.4,c:15,f:0.1,per:100,tags:["pera","fruta","jugosa"]},
+  {name:"naranja",kcal:47,p:0.9,c:12,f:0.1,per:100,tags:["naranja","fruta","vitamina c","zumo"]},
+  {name:"mandarina",kcal:53,p:0.8,c:13,f:0.3,per:100,tags:["mandarina","fruta","fácil pelar"]},
+  {name:"pomelo",kcal:42,p:0.8,c:11,f:0.1,per:100,tags:["pomelo","fruta","amargo","dieta"]},
+  {name:"limón",kcal:29,p:1.1,c:9,f:0.3,per:100,tags:["limón","cítrico","aderezo","vitamina c"]},
+  {name:"fresa",kcal:32,p:0.7,c:7.7,f:0.3,per:100,tags:["fresa","fruta","roja","antioxidantes"]},
+  {name:"arándanos",kcal:57,p:0.7,c:14,f:0.3,per:100,tags:["arándanos","bayas","superfood","antioxidantes"]},
+  {name:"frambuesas",kcal:52,p:1.2,c:12,f:0.7,per:100,tags:["frambuesas","bayas","fibra"]},
+  {name:"mora",kcal:43,p:1.4,c:9.6,f:0.5,per:100,tags:["mora","bayas","silvestre"]},
+  {name:"kiwi",kcal:61,p:1.1,c:15,f:0.5,per:100,tags:["kiwi","fruta","vitamina c","verde"]},
+  {name:"piña",kcal:50,p:0.5,c:13,f:0.1,per:100,tags:["piña","tropical","bromelaina","digestión"]},
+  {name:"piña en lata",kcal:75,p:0.5,c:19,f:0.1,per:100,tags:["piña","lata","almíbar","azúcar"]},
+  {name:"mango",kcal:60,p:0.8,c:15,f:0.4,per:100,tags:["mango","tropical","dulce","vitamina a"]},
+  {name:"papaya",kcal:43,p:0.5,c:11,f:0.3,per:100,tags:["papaya","tropical","digestión","papaína"]},
+  {name:"melocotón",kcal:39,p:0.9,c:9.5,f:0.3,per:100,tags:["melocotón","fruta","hueso","verano"]},
+  {name:"albaricoque",kcal:48,p:1.4,c:11,f:0.4,per:100,tags:["albaricoque","fruta","hueso","beta-caroteno"]},
+  {name:"cerezas",kcal:63,p:1.1,c:16,f:0.2,per:100,tags:["cerezas","fruta","roja","melatonina"]},
+  {name:"ciruelas",kcal:46,p:0.7,c:11,f:0.3,per:100,tags:["ciruelas","fruta","fibra","digestión"]},
+  {name:"uva blanca",kcal:69,p:0.7,c:18,f:0.2,per:100,tags:["uva","blanca","fruta","resveratrol"]},
+  {name:"uva negra",kcal:67,p:0.7,c:17,f:0.2,per:100,tags:["uva","negra","fruta","antioxidantes"]},
+  {name:"granada",kcal:83,p:1.7,c:19,f:1.2,per:100,tags:["granada","fruta","semillas","antioxidantes"]},
+  {name:"higo fresco",kcal:74,p:0.8,c:19,f:0.3,per:100,tags:["higo","fresco","dulce","fibra"]},
+  {name:"higo seco",kcal:249,p:3.3,c:64,f:0.9,per:100,tags:["higo","seco","concentrado","energía"]},
+  {name:"dátil",kcal:277,p:1.8,c:75,f:0.2,per:100,tags:["dátil","fruta seca","energía","pre-entreno"]},
+  {name:"pasas",kcal:299,p:3.1,c:79,f:0.5,per:100,tags:["pasas","uva seca","snack","hierro"]},
+  {name:"orejones",kcal:241,p:3.4,c:63,f:0.5,per:100,tags:["orejones","albaricoque seco","snack"]},
+  {name:"coco fresco",kcal:354,p:3.3,c:15,f:33,per:100,tags:["coco","tropical","grasa","agua coco"]},
+  {name:"aguacate",kcal:160,p:2,c:8.5,f:14.7,per:100,tags:["aguacate","fruta","grasa saludable","toast"]},
+  {name:"tomate",kcal:18,p:0.9,c:3.9,f:0.2,per:100,tags:["tomate","verdura","licopeno","ensalada"]},
+  {name:"tomate cherry",kcal:18,p:0.9,c:3.9,f:0.2,per:100,tags:["tomate","cherry","snack","ensalada"]},
+  {name:"tomate frito casero",kcal:40,p:1.5,c:6,f:1.5,per:100,tags:["tomate","frito","salsa","sofrito"]},
+  {name:"tomate triturado lata",kcal:32,p:1.5,c:5,f:0.5,per:100,tags:["tomate","tritura","lata","despensa"]},
+
+  // ===== VERDURAS Y HORTALIZAS =====
+  {name:"lechuga",kcal:15,p:1.4,c:2.9,f:0.2,per:100,tags:["lechuga","verde","hoja","ensalada"]},
+  {name:"espinacas crudas",kcal:23,p:2.9,c:3.6,f:0.4,per:100,tags:["espinacas","hoja","hierro","cruda"]},
+  {name:"espinacas cocidas",kcal:23,p:3,c:3.6,f:0.4,per:100,tags:["espinacas","cocidas","guarnición"]},
+  {name:"acelgas",kcal:19,p:1.8,c:3.7,f:0.2,per:100,tags:["acelgas","hoja","cocida"]},
+  {name:"canónigos",kcal:21,p:2,c:3.5,f:0.4,per:100,tags:["canónigos","ensalada","hoja tierna"]},
+  {name:"rucula",kcal:25,p:2.6,c:3.7,f:0.7,per:100,tags:["rucula","ensalada","picante","vitamina k"]},
+  {name:"brocoli cocido",kcal:35,p:2.8,c:7,f:0.4,per:100,tags:["brocoli","crucífera","vitamina c","guarnición"]},
+  {name:"coliflor cocida",kcal:25,p:2,c:5,f:0.3,per:100,tags:["coliflor","crucífera","baja caloría"]},
+  {name:"coliflor arroz",kcal:25,p:2,c:5,f:0.3,per:100,tags:["coliflor","arroz","keto","bajo carb"]},
+  {name:"calabacín plancha",kcal:20,p:1.2,c:3.1,f:0.3,per:100,tags:["calabacín","plancha","ligero","verano"]},
+  {name:"calabacín crema",kcal:35,p:1.5,c:4,f:1.5,per:100,tags:["calabacín","crema","sopa","cena"]},
+  {name:"berenjena asada",kcal:35,p:1,c:8,f:0.2,per:100,tags:["berenjena","asada","mediterránea"]},
+  {name:"berenjena frita",kcal:150,p:1.5,c:15,f:9,per:100,tags:["berenjena","frita","aceite","tapa"]},
+  {name:"pimiento rojo asado",kcal:35,p:1,c:6,f:1,per:100,tags:["pimiento","rojo","asado","vitamina c"]},
+  {name:"pimiento verde",kcal:20,p:0.9,c:4.6,f:0.2,per:100,tags:["pimiento","verde","crudo","ensalada"]},
+  {name:"pimiento padron",kcal:25,p:1,c:4,f:0.3,per:100,tags:["pimiento","padrón","tapa","galicia"]},
+  {name:"cebolla cruda",kcal:40,p:1.1,c:9,f:0.1,per:100,tags:["cebolla","cruda","ensalada","quercetina"]},
+  {name:"cebolla pochada",kcal:60,p:1.5,c:12,f:1,per:100,tags:["cebolla","pochada","sofrito","base"]},
+  {name:"cebolla caramelizada",kcal:80,p:1,c:18,f:1,per:100,tags:["cebolla","caramelizada","dulce","hamburguesa"]},
+  {name:"ajo",kcal:149,p:6.4,c:33,f:0.5,per:100,tags:["ajo","condimento","medicinal","crudo"]},
+  {name:"zanahoria cruda",kcal:41,p:0.9,c:9.6,f:0.2,per:100,tags:["zanahoria","cruda","snack","beta-caroteno"]},
+  {name:"zanahoria cocida",kcal:35,p:0.8,c:8,f:0.2,per:100,tags:["zanahoria","cocida","guarnición","dulce"]},
+  {name:"pepino",kcal:15,p:0.7,c:3.6,f:0.1,per:100,tags:["pepino","hidratación","ensalada","refresh"]},
+  {name:"rábano",kcal:16,p:0.7,c:3.4,f:0.1,per:100,tags:["rábano","picante","ensalada","crudo"]},
+  {name:"remolacha cocida",kcal:44,p:1.6,c:10,f:0.2,per:100,tags:["remolacha","cocida","nitratos","rendimiento"]},
+  {name:"espárragos trigueros",kcal:20,p:2.2,c:3.9,f:0.1,per:100,tags:["espárragos","trigueros","plancha","primavera"]},
+  {name:"espárragos blancos",kcal:18,p:2,c:3.5,f:0.1,per:100,tags:["espárragos","blancos","conserva","navarra"]},
+  {name:"alcachofas cocidas",kcal:47,p:3.3,c:10.5,f:0.2,per:100,tags:["alcachofa","fibra","detox","hígado"]},
+  {name:"alcachofas confitadas",kcal:120,p:2,c:12,f:7,per:100,tags:["alcachofa","confitada","aceite","tapa"]},
+  {name:"setas champiñón",kcal:22,p:3.1,c:3.3,f:0.3,per:100,tags:["champiñón","seta","plancha","proteína vegetal"]},
+  {name:"setas shiitake",kcal:34,p:2.2,c:7,f:0.5,per:100,tags:["shiitake","seta","asiático","umami"]},
+  {name:"setas variadas",kcal:25,p:3,c:4,f:0.4,per:100,tags:["setas","variadas","revolteo","otoño"]},
+  {name:"puerro cocido",kcal:31,p:1.5,c:7.5,f:0.3,per:100,tags:["puerro","crema","vichyssoise","suave"]},
+  {name:"col lombarda",kcal:31,p:1.4,c:7,f:0.2,per:100,tags:["lombarda","navidad","antocianinas","guarnición"]},
+  {name:"col repollo",kcal:25,p:1.3,c:5.8,f:0.1,per:100,tags:["repollo","col","fermentable","cruda"]},
+  {name:"chucrut",kcal:19,p:0.9,c:4.3,f:0.1,per:100,tags:["chucrut","fermentado","probiótico","salchicha"]},
+  {name:"pepino encurtido",kcal:11,p:0.3,c:2.3,f:0.1,per:100,tags:["pepinillo","encurtido","vinagre","snack"]},
+  {name:"aceitunas verdes",kcal:115,p:0.8,c:0,f:12,per:100,tags:["aceitunas","verdes","tapa","aperitivo"]},
+  {name:"aceitunas negras",kcal:145,p:1,c:0,f:15,per:100,tags:["aceitunas","negras","tapa","ensalada"]},
+
+  // ===== FRUTOS SECOS Y SEMILLAS =====
+  {name:"almendras crudas",kcal:579,p:21,c:22,f:50,per:100,tags:["almendras","crudas","proteína","calcio"]},
+  {name:"almendras tostadas",kcal:598,p:21,c:22,f:52,per:100,tags:["almendras","tostadas","sal","snack"]},
+  {name:"nueces",kcal:654,p:15,c:14,f:65,per:100,tags:["nueces","omega3","cerebro","corazón"]},
+  {name:"anacardos crudos",kcal:553,p:18,c:30,f:44,per:100,tags:["anacardos","crudos","cremosos","vegano"]},
+  {name:"anacardos tostados sal",kcal:574,p:18,c:30,f:46,per:100,tags:["anacardos","tostados","sal","snack"]},
+  {name:"pistachos crudos",kcal:560,p:20,c:28,f:45,per:100,tags:["pistachos","proteína","fibra","verde"]},
+  {name:"pistachos tostados sal",kcal:572,p:20,c:28,f:46,per:100,tags:["pistachos","tostados","sal","snack"]},
+  {name:"avellanas",kcal:628,p:15,c:17,f:61,per:100,tags:["avellanas","vitamina e","chocolate","nutella"]},
+  {name:"piñones",kcal:673,p:14,c:13,f:68,per:100,tags:["piñones","pesto","ensalada","caro"]},
+  {name:"macadamia",kcal:718,p:8,c:14,f:76,per:100,tags:["macadamia","grasa monoinsaturada","cremosa"]},
+  {name:"pecanas",kcal:691,p:9,c:14,f:72,per:100,tags:["pecanas","dulce","postre","tarta"]},
+  {name:"cacahuetes crudos",kcal:567,p:26,c:16,f:49,per:100,tags:["cacahuetes","maní","proteína","barato"]},
+  {name:"cacahuetes tostados sal",kcal:585,p:25,c:16,f:50,per:100,tags:["cacahuetes","tostados","sal","cerveza"]},
+  {name:"pipas girasol",kcal:584,p:21,c:20,f:51,per:100,tags:["pipas","girasol","snack","vitamina e"]},
+  {name:"pipas calabaza",kcal:446,p:19,c:11,f:19,per:100,tags:["pipas","calabaza","zinc","magnesio"]},
+  {name:"semillas chía",kcal:486,p:17,c:42,f:31,per:100,tags:["chía","omega3","fibra","pudding","gel"]},
+  {name:"semillas lino",kcal:534,p:18,c:29,f:42,per:100,tags:["lino","omega3","fibra","molido"]},
+  {name:"semillas sésamo",kcal:573,p:18,c:23,f:50,per:100,tags:["sésamo","tahini","calcio","hamburguesa"]},
+  {name:"semillas amapola",kcal:525,p:18,c:28,f:42,per:100,tags:["amapola","pan","postre","dulce"]},
+  {name:"tahini",kcal:595,p:17,c:21,f:54,per:100,tags:["tahini","sésamo","pasta","hummus","vegano"]},
+  {name:"mantequilla almendra",kcal:614,p:21,c:19,f:56,per:100,tags:["almendra","crema","untar","fit"]},
+  {name:"mantequilla cacahuete",kcal:588,p:25,c:20,f:50,per:100,tags:["cacahuete","mantequilla","proteína","barata"]},
+  {name:"mantequilla anacardo",kcal:587,p:18,c:28,f:48,per:100,tags:["anacardo","crema","dulce","vegano"]},
+  {name:"crema avellanas cacao",kcal:539,p:6,c:57,f:31,per:100,tags:["nutella","nocilla","dulce","postre","calórica"]},
+
+  // ===== ACEITES Y GRASAS =====
+  {name:"aceite oliva virgen extra",kcal:884,p:0,c:0,f:100,per:100,tags:["aceite","oliva","virgen extra","mediterráneo","saludable"]},
+  {name:"aceite oliva suave",kcal:884,p:0,c:0,f:100,per:100,tags:["aceite","oliva","suave","freír"]},
+  {name:"aceite girasol",kcal:884,p:0,c:0,f:100,per:100,tags:["aceite","girasol","freír","barato"]},
+  {name:"aceite girasol alto oleico",kcal:884,p:0,c:0,f:100,per:100,tags:["aceite","girasol","alto oleico","estable"]},
+  {name:"aceite coco virgen",kcal:862,p:0,c:0,f:100,per:100,tags:["aceite","coco","saturado","keto","vegano"]},
+  {name:"aceite aguacate",kcal:884,p:0,c:0,f:100,per:100,tags:["aceite","aguacate","punto humo alto","saludable"]},
+  {name:"aceite sésamo",kcal:884,p:0,c:0,f:100,per:100,tags:["aceite","sésamo","asiático","sabor"]},
+  {name:"aceite lino",kcal:884,p:0,c:0,f:100,per:100,tags:["aceite","lino","omega3","no calentar"]},
+  {name:"mantequilla",kcal:717,p:0.9,c:0.1,f:81,per:100,tags:["mantequilla","grasa","tostada","cocinar"]},
+  {name:"mantequilla light",kcal:380,p:0.5,c:0,f:42,per:100,tags:["mantequilla","light","menos grasa"]},
+  {name:"ghee",kcal:883,p:0,c:0,f:99.8,per:100,tags:["ghee","mantequilla clarificada","india","sin lactosa"]},
+  {name:"margarina vegetal",kcal:700,p:0.3,c:0,f:78,per:100,tags:["margarina","vegetal","untar","trans"]},
+  {name:"nata cocinar 18%",kcal:180,p:2.5,c:3,f:18,per:100,tags:["nata","cocinar","salsa","ligera"]},
+  {name:"nata montar 35%",kcal:340,p:2,c:3,f:35,per:100,tags:["nata","montar","postre","chantilly"]},
+  {name:"queso crema light",kcal:160,p:6,c:4,f:14,per:100,tags:["queso","crema","light","untar","bagel"]},
+  {name:"queso crema normal",kcal:342,p:6,c:4,f:34,per:100,tags:["queso","crema","philadelphia","cheesecake"]},
+
+  // ===== PESCADOS EN CONSERVA Y AHUMADOS =====
+  {name:"caballa lata aceite",kcal:205,p:18,c:0,f:15,per:100,tags:["caballa","lata","pescado azul","omega3"]},
+  {name:"caballa lata natural",kcal:150,p:20,c:0,f:8,per:100,tags:["caballa","lata","natural","proteína"]},
+  {name:"mejillones lata escabeche",kcal:180,p:14,c:5,f:12,per:100,tags:["mejillones","lata","escabeche","tapa"]},
+  {name:"mejillones lata natural",kcal:86,p:12,c:3.5,f:2,per:100,tags:["mejillones","lata","natural","proteína"]},
+  {name:"berberechos lata",kcal:80,p:12,c:3,f:1.5,per:100,tags:["berberechos","lata","marisco","aperitivo"]},
+  {name:"navajas lata",kcal:75,p:14,c:2,f:1,per:100,tags:["navajas","lata","marisco","premium"]},
+  {name:"zamburiñas lata",kcal:90,p:14,c:3,f:2,per:100,tags:["zamburiñas","lata","marisco","galicia"]},
+  {name:"anchoas lata aceite",kcal:210,p:29,c:0,f:10,per:100,tags:["anchoas","lata","saladas","proteína","cesar"]},
+  {name:"boquerones lata vinagre",kcal:110,p:20,c:0,f:3,per:100,tags:["boquerones","vinagre","tapa","fresco"]},
+  {name:"salmón ahumado",kcal:117,p:18,c:0,f:4.5,per:100,tags:["salmón","ahumado","desayuno","bagel"]},
+  {name:"trucha ahumada",kcal:130,p:18,c:0,f:6,per:100,tags:["trucha","ahumada","pescado","desayuno"]},
+  {name:"bacalao ahumado",kcal:120,p:25,c:0,f:2,per:100,tags:["bacalao","ahumado","proteína","ensalada"]},
+  {name:"arenque ahumado",kcal:217,p:18,c:0,f:15,per:100,tags:["arenque","ahumado","nórdico","omega3"]},
+  {name:"surimi",kcal:99,p:12,c:9,f:1.5,per:100,tags:["surimi","palitos cangrejo","proteína","barato"]},
+
+  // ===== PLATOS PREPARADOS TÍPICOS ESPAÑOLES =====
+  {name:"tortilla patata 2 huevos",kcal:320,p:16,c:28,f:16,per:1,tags:["tortilla","patata","española","pincho","tapa"]},
+  {name:"tortilla patata cebolla",kcal:300,p:15,c:27,f:15,per:1,tags:["tortilla","cebolla","jugosa","pincho"]},
+  {name:"tortilla francesa 2 huevos",kcal:220,p:18,c:1,f:16,per:1,tags:["tortilla","francesa","cena","rápida"]},
+  {name:"tortilla espinacas 2 huevos",kcal:180,p:16,c:3,f:12,per:1,tags:["tortilla","espinacas","verde","proteína"]},
+  {name:"lentejas con chorizo",kcal:180,p:12,c:20,f:6,per:100,tags:["lentejas","chorizo","cuchara","invierno"]},
+  {name:"lentejas solo verduras",kcal:110,p:8,c:20,f:1,per:100,tags:["lentejas","veganas","verduras","light"]},
+  {name:"fabada asturiana",kcal:200,p:12,c:22,f:8,per:100,tags:["fabada","alubias","compango","contundente"]},
+  {name:"cocido madrileño",kcal:150,p:10,c:15,f:6,per:100,tags:["cocido","garbanzos","carne","sopa"]},
+  {name:"potaje vigilia",kcal:160,p:10,c:25,f:4,per:100,tags:["potaje","bacalao","espinacas","garbanzos","cuaresma"]},
+  {name:"paella valenciana",kcal:150,p:8,c:18,f:5,per:100,tags:["paella","valenciana","conejo","judías","arroz"]},
+  {name:"paella marisco",kcal:140,p:10,c:18,f:4,per:100,tags:["paella","marisco","arroz","caldo"]},
+  {name:"paella mixta",kcal:150,p:8,c:18,f:5,per:100,tags:["paella","mixta","carne","marisco"]},
+  {name:"arroz negro",kcal:140,p:8,c:18,f:4,per:100,tags:["arroz","negro","chipirones","tinta"]},
+  {name:"arroz caldoso marisco",kcal:120,p:10,c:15,f:3,per:100,tags:["arroz","caldoso","marisco","caldo"]},
+  {name:"arroz al horno",kcal:160,p:9,c:20,f:5,per:100,tags:["arroz","horno","cerdo","garbanzos","valencia"]},
+  {name:"fideuà",kcal:150,p:9,c:18,f:5,per:100,tags:["fideuà","fideos","marisco","gandia"]},
+  {name:"gazpacho andaluz",kcal:45,p:1,c:6,f:2,per:100,tags:["gazpacho","frío","verano","tomate","pepino"]},
+  {name:"salmorejo cordobés",kcal:85,p:2,c:7,f:5,per:100,tags:["salmorejo","tomate","pan","huevo","jamón"]},
+  {name:"porra antequerana",kcal:90,p:2,c:8,f:5,per:100,tags:["porra","antequera","tomate","pan","espeso"]},
+  {name:"ajoblanco",kcal:120,p:2,c:8,f:9,per:100,tags:["ajoblanco","almendras","ajo","uva","frío"]},
+  {name:"pisto manchego",kcal:70,p:1.5,c:10,f:3,per:100,tags:["pisto","verduras","tomate","calabacín","huevo"]},
+  {name:"menestra verduras",kcal:60,p:3,c:10,f:1.5,per:100,tags:["menestra","verduras","primavera","navarra"]},
+  {name:"espinacas garbanzos",kcal:140,p:7,c:18,f:5,per:100,tags:["espinacas","garbanzos","sevilla","tapa"]},
+  {name:"habas con jamón",kcal:130,p:10,c:12,f:5,per:100,tags:["habas","jamón","primavera","guarnición"]},
+  {name:"patatas bravas",kcal:150,p:2,c:20,f:7,per:100,tags:["bravas","patatas","salsa picante","tapa"]},
+  {name:"patatas alioli",kcal:180,p:2,c:20,f:10,per:100,tags:["alioli","patatas","ajo","mayonesa","tapa"]},
+  {name:"ensaladilla rusa",kcal:120,p:3,c:10,f:8,per:100,tags:["ensaladilla","rusa","patata","mayonesa","tapa"]},
+  {name:"empanadilla atún",kcal:250,p:10,c:25,f:12,per:1,tags:["empanadilla","atún","horno","tapa"]},
+  {name:"empanadilla carne",kcal:280,p:12,c:25,f:15,per:1,tags:["empanadilla","carne","horno","tapa"]},
+  {name:"croquetas jamón",kcal:220,p:8,c:18,f:13,per:100,tags:["croquetas","jamón","bechamel","tapa"]},
+  {name:"croquetas pollo",kcal:200,p:9,c:18,f:11,per:100,tags:["croquetas","pollo","aprovechamiento","tapa"]},
+  {name:"croquetas espinacas",kcal:180,p:7,c:18,f:10,per:100,tags:["croquetas","espinacas","vegetarianas","tapa"]},
+  {name:"albóndigas salsa",kcal:180,p:12,c:8,f:12,per:100,tags:["albóndigas","carne","salsa","tomate"]},
+  {name:"callos madrileña",kcal:200,p:15,c:5,f:14,per:100,tags:["callos","tripa","chorizo","morcilla","contundente"]},
+  {name:"rabo toro",kcal:250,p:25,c:3,f:16,per:100,tags:["rabo","toro","guiso","colágeno","hueso"]},
+  {name:"carrillada cerdo",kcal:220,p:28,c:2,f:12,per:100,tags:["carrillada","cerdo","ternera","guiso","meloso"]},
+  {name:"pollo al ajillo",kcal:180,p:25,c:2,f:8,per:100,tags:["pollo","ajillo","ajo","vino blanco","tapa"]},
+  {name:"pollo chilindrón",kcal:160,p:22,c:5,f:6,per:100,tags:["pollo","chilindrón","pimiento","tomate","navarra"]},
+  {name:"merluza koskera",kcal:140,p:20,c:3,f:5,per:100,tags:["merluza","koskera","almejas","guisantes","vasco"]},
+  {name:"merluza salsa verde",kcal:130,p:18,c:4,f:5,per:100,tags:["merluza","verde","perejil","almejas","vasco"]},
+  {name:"bacalao pil-pil",kcal:200,p:22,c:2,f:12,per:100,tags:["bacalao","pil-pil","aceite","ajo","guipuzcoa"]},
+  {name:"bacalao vizcaína",kcal:180,p:20,c:6,f:8,per:100,tags:["bacalao","vizcaína","pimiento","chícharo","vizcaya"]},
+  {name:"chipirones encebollados",kcal:130,p:18,c:5,f:4,per:100,tags:["chipirones","cebolla","plancha","tapa"]},
+  {name:"calamares romana",kcal:175,p:15,c:8,f:9,per:100,tags:["calamares","romana","fritos","harina","tapa"]},
+  {name:"pulpo a feira",kcal:110,p:18,c:8,f:2,per:100,tags:["pulpo","feira","pimentón","aceite","patata","galicia"]},
+  {name:"zamburiñas plancha",kcal:100,p:15,c:3,f:3,per:100,tags:["zamburiñas","plancha","galicia","marisco"]},
+  {name:"vieiras gratinadas",kcal:150,p:15,c:5,f:8,per:100,tags:["vieiras","gratinadas","bechamel","horno","galicia"]},
+  {name:"percebes cocidos",kcal:90,p:18,c:0,f:1,per:100,tags:["percebes","marisco","premium","galicia"]},
+  {name:"centollo",kcal:90,p:18,c:1,f:1,per:100,tags:["centollo","marisco","navidad","premium"]},
+  {name:"nécora",kcal:85,p:18,c:1,f:1,per:100,tags:["nécora","marisco","galicia","verano"]},
+  {name:"cigalas plancha",kcal:100,p:20,c:0,f:2,per:100,tags:["cigalas","plancha","marisco","premium"]},
+  {name:"langosta",kcal:90,p:19,c:0,f:1,per:100,tags:["langosta","marisco","lujo","navidad"]},
+  {name:"bogavante",kcal:95,p:19,c:0,f:2,per:100,tags:["bogavante","marisco","lujo","navidad"]},
+
+  // ===== ENSALADAS Y VEGETALES PREPARADOS =====
+  {name:"ensalada mixta",kcal:40,p:1.5,c:3,f:2.5,per:100,tags:["ensalada","mixta","lechuga","tomate","cebolla"]},
+  {name:"ensalada césar",kcal:150,p:8,c:5,f:12,per:100,tags:["cesar","pollo","parmesano","salsa","crutons"]},
+  {name:"ensalada griega",kcal:80,p:3,c:5,f:6,per:100,tags:["griega","feta","aceitunas","pepino","tomate"]},
+  {name:"ensalada caprese",kcal:120,p:6,c:4,f:10,per:100,tags:["caprese","mozzarella","tomate","albahaca","aceite"]},
+  {name:"ensalada waldorf",kcal:140,p:2,c:12,f:10,per:100,tags:["waldorf","manzana","apio","nueces","mayonesa"]},
+  {name:"ensalada quinoa verduras",kcal:110,p:4,c:18,f:3,per:100,tags:["quinoa","verduras","vegano","proteína","meal prep"]},
+  {name:"ensalada pasta atún",kcal:160,p:10,c:20,f:5,per:100,tags:["pasta","atún","ensalada","fría","verano"]},
+  {name:"ensalada patata huevo",kcal:140,p:5,c:15,f:7,per:100,tags:["patata","huevo","mayonesa","fría","potaje"]},
+  {name:"tabulé",kcal:130,p:3,c:25,f:3,per:100,tags:["tabulé","trigo","perejil","tomate","menta","libano"]},
+  {name:"hummus con crudités",kcal:100,p:4,c:10,f:5,per:100,tags:["hummus","crudités","zanahoria","apio","pepino"]},
+  {name:"gazpacho de cerezas",kcal:50,p:1,c:10,f:1,per:100,tags:["gazpacho","cerezas","frío","verano","dulce"]},
+  {name:"crema calabaza",kcal:50,p:1,c:10,f:1,per:100,tags:["crema","calabaza","jengibre","coco","otoño"]},
+  {name:"crema calabacín",kcal:40,p:1.5,c:5,f:2,per:100,tags:["crema","calabacín","ligera","cena","light"]},
+  {name:"crema puerro patata",kcal:60,p:1.5,c:10,f:2,per:100,tags:["vichyssoise","puerro","patata","fría","caliente"]},
+  {name:"sopa fideos",kcal:60,p:2,c:12,f:1,per:100,tags:["sopa","fideos","caldo","pollo","consomé"]},
+  {name:"sopa miso",kcal:35,p:3,c:4,f:1,per:100,tags:["miso","japonesa","tofu","alga","probiótico"]},
+  {name:"sopa lentejas",kcal:80,p:5,c:12,f:2,per:100,tags:["sopa","lentejas","ligera","cena"]},
+
+  // ===== POSTRES Y DULCES =====
+  {name:"flan huevo",kcal:150,p:4,c:20,f:6,per:100,tags:["flan","huevo","caramelo","postre","casero"]},
+  {name:"natillas",kcal:120,p:3,c:18,f:4,per:100,tags:["natillas","vainilla","galleta","postre"]},
+  {name:"arroz con leche",kcal:110,p:3,c:20,f:2,per:100,tags:["arroz","leche","canela","limón","postre"]},
+  {name:"torrijas",kcal:250,p:6,c:35,f:10,per:100,tags:["torrijas","semana santa","pan","leche","miel","fritas"]},
+  {name:"buñuelos viento",kcal:300,p:5,c:35,f:15,per:100,tags:["buñuelos","viento","crema","chocolate","dulce"]},
+  {name:"churros",kcal:350,p:7,c:45,f:17,per:100,tags:["churros","desayuno","chocolate","feria","fritos"]},
+  {name:"porras",kcal:340,p:7,c:45,f:16,per:100,tags:["porras","churros","gruesas","desayuno"]},
+  {name:"tarta queso",kcal:320,p:6,c:25,f:22,per:100,tags:["tarta","queso","philadelphia","galleta","horno"]},
+  {name:"tarta manzana",kcal:250,p:3,c:35,f:12,per:100,tags:["tarta","manzana","hojaldre","canela","postre"]},
+  {name:"tarta santiago",kcal:350,p:7,c:40,f:18,per:100,tags:["tarta","santiago","almendra","azúcar glas","galicia"]},
+  {name:"brownie",kcal:400,p:5,c:45,f:22,per:100,tags:["brownie","chocolate","nueces","denso","postre"]},
+  {name:"cookies chispas chocolate",kcal:480,p:6,c:60,f:24,per:100,tags:["cookies","chocolate","crujientes","americana"]},
+  {name:"helado vainilla",kcal:200,p:3.5,c:24,f:11,per:100,tags:["helado","vainilla","verano","postre"]},
+  {name:"helado chocolate",kcal:220,p:3.5,c:25,f:12,per:100,tags:["helado","chocolate","verano","postre"]},
+  {name:"helado yogur",kcal:120,p:4,c:20,f:2,per:100,tags:["helado","yogur","light","verano"]},
+  {name:"sorbete limón",kcal:80,p:0,c:20,f:0,per:100,tags:["sorbete","limón","light","vegano","refrescante"]},
+  {name:"yogur helado",kcal:100,p:4,c:20,f:1,per:100,tags:["yogur","helado","proteína","postre"]},
+  {name:"mousse chocolate",kcal:250,p:4,c:25,f:16,per:100,tags:["mousse","chocolate","aireado","postre"]},
+  {name:"panna cotta",kcal:200,p:4,c:18,f:13,per:100,tags:["panna cotta","nata","vainilla","italia","postre"]},
+  {name:"tiramisu",kcal:300,p:5,c:30,f:18,per:100,tags:["tiramisu","café","mascarpone","cacao","italia"]},
+  {name:"crema catalana",kcal:180,p:4,c:25,f:8,per:100,tags:["crema","catalana","azúcar quemado","canela","postre"]},
+  {name:"leche frita",kcal:220,p:5,c:30,f:10,per:100,tags:["leche","frita","canela","limón","postre","norte"]},
+  {name:"galleta maría",kcal:430,p:7,c:72,f:13,per:100,tags:["galleta","maría","desayuno","café","ligera"]},
+  {name:"galleta digestive",kcal:480,p:7,c:65,f:22,per:100,tags:["digestive","integral","chocolate","té"]},
+  {name:"galleta avena pasas",kcal:450,p:6,c:65,f:18,per:100,tags:["avena","pasas","saludable","fibra"]},
+  {name:"barrita cereales",kcal:400,p:6,c:65,f:12,per:100,tags:["barrita","cereales","snack","merienda"]},
+  {name:"barrita proteína",kcal:350,p:30,c:25,f:12,per:100,tags:["barrita","proteína","fit","post-entreno"]},
+  {name:"barrita energía",kcal:400,p:8,c:65,f:12,per:100,tags:["barrita","energía","pre-entreno","deporte"]},
+  {name:"gel energía",kcal:90,p:0,c:22,f:0,per:1,tags:["gel","energía","running","ciclismo","deporte"]},
+  {name:"gominolas",kcal:330,p:5,c:78,f:0,per:100,tags:["gominolas","azúcar","gelatina","dulce","niños"]},
+  {name:"chocolate negro 85%",kcal:580,p:8,c:14,f:55,per:100,tags:["chocolate","negro","85%","antioxidantes","keto"]},
+  {name:"chocolate negro 70%",kcal:560,p:8,c:30,f:40,per:100,tags:["chocolate","negro","70%","cacao","postre"]},
+  {name:"chocolate con leche",kcal:530,p:7,c:55,f:30,per:100,tags:["chocolate","leche","dulce","postre"]},
+  {name:"chocolate blanco",kcal:540,p:6,c:58,f:32,per:100,tags:["chocolate","blanco","manteca cacao","dulce"]},
+  {name:"nutella",kcal:539,p:6,c:57,f:31,per:100,tags:["nutella","avellanas","cacao","untar","desayuno"]},
+  {name:"nocilla",kcal:540,p:6,c:57,f:31,per:100,tags:["nocilla","avellanas","cacao","untar","españa"]},
+  {name:"mermelada fresa",kcal:250,p:0.5,c:62,f:0,per:100,tags:["mermelada","fresa","azúcar","tostada","desayuno"]},
+  {name:"mermelada albaricoque",kcal:240,p:0.5,c:60,f:0,per:100,tags:["mermelada","albaricoque","azúcar","tostada"]},
+  {name:"miel",kcal:304,p:0.3,c:82,f:0,per:100,tags:["miel","natural","azúcar","antiséptico","desayuno"]},
+  {name:"sirope agave",kcal:310,p:0,c:76,f:0,per:100,tags:["agave","sirope","vegano","índice glucémico bajo"]},
+  {name:"sirope arce",kcal:260,p:0,c:67,f:0,per:100,tags:["arce","sirope","canadá","panqueques"]},
+  {name:"azúcar blanco",kcal:387,p:0,c:100,f:0,per:100,tags:["azúcar","blanco","sacarosa","edulcorante"]},
+  {name:"azúcar moreno",kcal:380,p:0.1,c:98,f:0,per:100,tags:["azúcar","moreno","melaza","sabor"]},
+  {name:"stevia líquido",kcal:0,p:0,c:0,f:0,per:100,tags:["stevia","edulcorante","0 calorías","natural"]},
+  {name:"eritritol",kcal:0,p:0,c:100,f:0,per:100,tags:["eritritol","edulcorante","0 calorías","keto","alcohol azúcar"]},
+  {name:"xilitol",kcal:240,p:0,c:100,f:0,per:100,tags:["xilitol","edulcorante","dientes","keto"]},
+
+  // ===== BEBIDAS =====
+  {name:"agua",kcal:0,p:0,c:0,f:0,per:100,tags:["agua","hidratación","0 calorías","esencial"]},
+  {name:"agua con gas",kcal:0,p:0,c:0,f:0,per:100,tags:["agua","gas","hidratación","refrescante"]},
+  {name:"café solo",kcal:2,p:0.3,c:0,f:0,per:100,tags:["café","solo","negro","cafeína","0 calorías"]},
+  {name:"café con leche entera",kcal:40,p:2,c:4,f:2,per:100,tags:["café","leche","desayuno","café con leche"]},
+  {name:"café con leche desnatada",kcal:25,p:2,c:3,f:0.5,per:100,tags:["café","leche desnatada","light","desayuno"]},
+  {name:"café con leche soja",kcal:30,p:2,c:2,f:1.5,per:100,tags:["café","leche soja","vegano","desayuno"]},
+  {name:"cortado",kcal:30,p:1.5,c:3,f:1.5,per:100,tags:["cortado","café","leche","poco"]},
+  {name:"café bombón",kcal:120,p:2,c:20,f:3,per:100,tags:["bombón","leche condensada","dulce","valencia"]},
+  {name:"té negro",kcal:1,p:0,c:0.3,f:0,per:100,tags:["té","negro","teína","antioxidantes","0 calorías"]},
+  {name:"té verde",kcal:1,p:0,c:0,f:0,per:100,tags:["té","verde","catequinas","quemagrasas","0 calorías"]},
+  {name:"té rojo",kcal:1,p:0,c:0,f:0,per:100,tags:["té","rojo","pu-erh","digestión","0 calorías"]},
+  {name:"infusión manzanilla",kcal:1,p:0,c:0.2,f:0,per:100,tags:["manzanilla","relajante","digestión","noche","0 calorías"]},
+  {name:"infusión menta",kcal:1,p:0,c:0.1,f:0,per:100,tags:["menta","digestiva","fresca","0 calorías"]},
+  {name:"infusión rooibos",kcal:1,p:0,c:0,f:0,per:100,tags:["rooibos","sin teína","antioxidantes","noche","0 calorías"]},
+  {name:"zumo naranja natural",kcal:45,p:0.7,c:10,f:0.2,per:100,tags:["zumo","naranja","natural","vitamina c","azúcar natural"]},
+  {name:"zumo naranja envasado",kcal:45,p:0.5,c:10,f:0,per:100,tags:["zumo","naranja","envasado","azúcar añadido"]},
+  {name:"zumo manzana",kcal:46,p:0.1,c:11,f:0,per:100,tags:["zumo","manzana","dulce","niños"]},
+  {name:"zumo piña",kcal:53,p:0.4,c:13,f:0.1,per:100,tags:["zumo","piña","tropical","bromelaina"]},
+  {name:"zumo tomate",kcal:22,p:1,c:4,f:0,per:100,tags:["zumo","tomate","salado","licopeno","bloody mary"]},
+  {name:"batido fresa leche",kcal:90,p:3,c:15,f:2,per:100,tags:["batido","fresa","leche","merienda","niños"]},
+  {name:"batido plátano leche",kcal:95,p:3,c:16,f:2,per:100,tags:["batido","plátano","leche","potasio","merienda"]},
+  {name:"batido proteína whey agua",kcal:80,p:20,c:1,f:0.5,per:1,tags:["whey","proteína","post-entreno","agua","shaker"]},
+  {name:"batido proteína whey leche",kcal:130,p:25,c:8,f:2,per:1,tags:["whey","leche","proteína","post-entreno","cremoso"]},
+  {name:"bebida isotónica",kcal:25,p:0,c:6,f:0,per:100,tags:["isotónica","deporte","electrolitos","hidratación"]},
+  {name:"bebida energética",kcal:45,p:0,c:11,f:0,per:100,tags:["energética","cafeína","taurina","azúcar","lata"]},
+  {name:"bebida energética zero",kcal:2,p:0,c:0,f:0,per:100,tags:["energética","zero","sin azúcar","cafeína","light"]},
+  {name:"refresco cola",kcal:42,p:0,c:10.6,f:0,per:100,tags:["cola","azúcar","cafeína","gas","ultraprocesado"]},
+  {name:"refresco cola zero",kcal:1,p:0,c:0,f:0,per:100,tags:["cola","zero","sin azúcar","edulcorante","gas"]},
+  {name:"refresco naranja",kcal:45,p:0,c:11,f:0,per:100,tags:["fanta","naranja","azúcar","gas","ultraprocesado"]},
+  {name:"refresco limón",kcal:40,p:0,c:10,f:0,per:100,tags:["kas","limón","azúcar","gas","ultraprocesado"]},
+  {name:"cerveza rubia",kcal:43,p:0.5,c:3.6,f:0,per:100,tags:["cerveza","rubia","alcohol","social","caña"]},
+  {name:"cerveza sin alcohol",kcal:25,p:0.3,c:5.5,f:0,per:100,tags:["cerveza","sin alcohol","0.0","isotónica natural"]},
+  {name:"vino tinto",kcal:85,p:0.1,c:2.6,f:0,per:100,tags:["vino","tinto","resveratrol","copa","mediterráneo"]},
+  {name:"vino blanco",kcal:82,p:0.1,c:2.6,f:0,per:100,tags:["vino","blanco","fresco","verano","copa"]},
+  {name:"vino rosado",kcal:83,p:0.1,c:3,f:0,per:100,tags:["vino","rosado","verano","terraceo","copa"]},
+  {name:"vermut",kcal:140,p:0,c:14,f:0,per:100,tags:["vermut","aperitivo","hielo","naranja","oliva"]},
+  {name:"gintonic",kcal:120,p:0,c:12,f:0,per:100,tags:["gintonic","ginebra","tónica","limón","cóctel"]},
+  {name:"mojito",kcal:160,p:0,c:18,f:0,per:100,tags:["mojito","ron","menta","lima","azúcar","cóctel"]},
+  {name:"cubalibre",kcal:130,p:0,c:15,f:0,per:100,tags:["cubalibre","ron","cola","lima","cóctel"]},
+
+  // ===== CONDIMENTOS Y SALSAS =====
+  {name:"sal",kcal:0,p:0,c:0,f:0,per:100,tags:["sal","sodio","condimento","básico"]},
+  {name:"pimienta negra",kcal:250,p:10,c:64,f:3,per:100,tags:["pimienta","negra","especia","piperina"]},
+  {name:"pimentón dulce",kcal:282,p:14,c:54,f:13,per:100,tags:["pimentón","dulce","la vera","color","sabor"]},
+  {name:"pimentón picante",kcal:282,p:14,c:54,f:13,per:100,tags:["pimentón","picante","la vera","guiso"]},
+  {name:"pimentón ahumado",kcal:282,p:14,c:54,f:13,per:100,tags:["pimentón","ahumado","la vera","bacon vegetal"]},
+  {name:"comino",kcal:375,p:18,c:44,f:22,per:100,tags:["comino","especia","curry","digestivo"]},
+  {name:"curry polvo",kcal:325,p:12,c:58,f:14,per:100,tags:["curry","especias","indio","cúrcuma"]},
+  {name:"cúrcuma",kcal:354,p:8,c:65,f:10,per:100,tags:["cúrcuma","antiinflamatorio","curry","oro"]},
+  {name:"orégano",kcal:265,p:9,c:69,f:4,per:100,tags:["orégano","hierbas","pizza","mediterráneo"]},
+  {name:"albahaca fresca",kcal:23,p:3.2,c:2.7,f:0.6,per:100,tags:["albahaca","fresca","pesto","tomate","italia"]},
+  {name:"perejil fresco",kcal:36,p:3,c:6,f:0.8,per:100,tags:["perejil","fresco","vitamina c","guarnición"]},
+  {name:"cilantro fresco",kcal:23,p:2.1,c:3.7,f:0.5,per:100,tags:["cilantro","fresco","mexicano","asiático","guacamole"]},
+  {name:"romero fresco",kcal:131,p:3.3,c:21,f:5.9,per:100,tags:["romero","hierbas","cordero","patatas","mediterráneo"]},
+  {name:"tomillo fresco",kcal:101,p:5.6,c:24,f:1.7,per:100,tags:["tomillo","hierbas","guisos","cordero","mediterráneo"]},
+  {name:"laurel",kcal:313,p:7.6,c:75,f:8.4,per:100,tags:["laurel","hoja","guisos","caldos","retira antes servir"]},
+  {name:"vinagre vino",kcal:18,p:0,c:0.6,f:0,per:100,tags:["vinagre","vino","ensalada","conserva","acidez"]},
+  {name:"vinagre manzana",kcal:21,p:0,c:0.9,f:0,per:100,tags:["vinagre","manzana","salud","digestión","ensalada"]},
+  {name:"vinagre módena",kcal:88,p:0.5,c:21,f:0,per:100,tags:["vinagre","módena","dulce","ensalada","premium"]},
+  {name:"limón zumo",kcal:22,p:0.4,c:7,f:0.2,per:100,tags:["limón","zumo","vitamina c","aderezo","crudo"]},
+  {name:"mostaza dijon",kcal:66,p:4,c:3,f:4,per:100,tags:["mostaza","dijon","francia","sándwich","vinagreta"]},
+  {name:"mostaza antigua",kcal:70,p:4,c:3,f:5,per:100,tags:["mostaza","antigua","granos","textura","sándwich"]},
+  {name:"ketchup",kcal:100,p:1.5,c:25,f:0,per:100,tags:["ketchup","tomate","azúcar","patatas","hamburguesa"]},
+  {name:"mayonesa",kcal:680,p:1,c:0.6,f:75,per:100,tags:["mayonesa","huevo","aceite","salsa","calórica"]},
+  {name:"mayonesa light",kcal:250,p:1,c:10,f:22,per:100,tags:["mayonesa","light","menos grasa","salsa"]},
+  {name:"alioli",kcal:700,p:1,c:3,f:77,per:100,tags:["alioli","ajo","aceite","patatas","marisco"]},
+  {name:"salsa yogur",kcal:60,p:2,c:4,f:4,per:100,tags:["salsa","yogur","ligera","ensalada","crudités"]},
+  {name:"salsa cesar",kcal:380,p:3,c:3,f:41,per:100,tags:["cesar","parmesano","anchoa","calórica","ensalada"]},
+  {name:"salsa barbacoa",kcal:150,p:1,c:35,f:0,per:100,tags:["barbacoa","humo","dulce","costillas","hamburguesa"]},
+  {name:"salsa soja",kcal:53,p:8,c:5,f:0,per:100,tags:["soja","salada","umami","asiático","sushi"]},
+  {name:"salsa teriyaki",kcal:89,p:5,c:18,f:0,per:100,tags:["teriyaki","dulce","soja","jengibre","pollo"]},
+  {name:"salsa worcester",kcal:77,p:0,c:19,f:0,per:100,tags:["worcester","umami","bloody mary","carne","inglaterra"]},
+  {name:"tabasco",kcal:12,p:0.5,c:2,f:0,per:100,tags:["tabasco","picante","vinagre","pimiento","gotas"]},
+  {name:"sriracha",kcal:40,p:1,c:8,f:0,per:100,tags:["sriracha","picante","ajo","asiático","pollo"]},
+  {name:"harissa",kcal:180,p:2,c:10,f:15,per:100,tags:["harissa","picante","norte africa","pimiento","pasta"]},
+  {name:"pesto genovés",kcal:460,p:6,c:4,f:47,per:100,tags:["pesto","albahaca","piñones","parmesano","aceite","pasta"]},
+  {name:"pesto rojo",kcal:350,p:5,c:8,f:34,per:100,tags:["pesto","rojo","tomate seco","almendras","pasta"]},
+  {name:"guacamole",kcal:150,p:2,c:8,f:13,per:100,tags:["guacamole","aguacate","mexicano","nachos","crudo"]},
+  {name:"hummus",kcal:166,p:8,c:14,f:9.6,per:100,tags:["hummus","garbanzos","tahini","limón","vegano"]},
+  {name:"tzatziki",kcal:55,p:3,c:3,f:3.5,per:100,tags:["tzatziki","yogur","pepino","ajo","grecia","ligero"]},
+  {name:"mojo picón",kcal:400,p:2,c:5,f:42,per:100,tags:["mojo","picón","canario","papas","arrugadas"]},
+  {name:"mojo verde",kcal:380,p:2,c:3,f:41,per:100,tags:["mojo","verde","cilantro","comino","canario"]},
+
+  // ===== SUPLEMENTOS DEPORTIVOS =====
+  {name:"proteína whey concentrate",kcal:380,p:80,c:5,f:5,per:100,tags:["whey","concentrado","proteína","post-entreno","batido"]},
+  {name:"proteína whey isolate",kcal:360,p:90,c:1,f:1,per:100,tags:["whey","isolate","proteína pura","sin lactosa","premium"]},
+  {name:"proteína whey hidrolizada",kcal:360,p:90,c:1,f:0.5,per:100,tags:["whey","hidrolizada","absorción rápida","premium"]},
+  {name:"proteína caseína",kcal:360,p:80,c:4,f:2,per:100,tags:["caseína","lenta","noche","saciante","anticatabólica"]},
+  {name:"proteína vegana guisante",kcal:380,p:80,c:3,f:4,per:100,tags:["vegana","guisante","proteína","hipoalergénica"]},
+  {name:"proteína vegana arroz",kcal:370,p:80,c:5,f:2,per:100,tags:["vegana","arroz","proteína","digestión fácil"]},
+  {name:"proteína vegana soja",kcal:380,p:85,c:5,f:3,per:100,tags:["vegana","soja","proteína completa","barata"]},
+  {name:"proteína vegana mezcla",kcal:375,p:75,c:5,f:4,per:100,tags:["vegana","mezcla","perfil aminoácidos","completa"]},
+  {name:"creatina monohidrato",kcal:0,p:0,c:0,f:0,per:100,tags:["creatina","fuerza","potencia","5g día","carga"]},
+  {name:"BCAA",kcal:0,p:0,c:0,f:0,per:100,tags:["bcaa","aminoácidos","ramificados","leucina","intra-entreno"]},
+  {name:"EAAs",kcal:0,p:0,c:0,f:0,per:100,tags:["eaas","aminoácidos","esenciales","completo","ayuno"]},
+  {name:"glutamina",kcal:0,p:0,c:0,f:0,per:100,tags:["glutamina","recuperación","intestino","inmunidad"]},
+  {name:"beta-alanina",kcal:0,p:0,c:0,f:0,per:100,tags:["beta-alanina","resistencia","hormigueo","carnosina"]},
+  {name:"citrulina malato",kcal:0,p:0,c:0,f:0,per:100,tags:["citrulina","bombeo","óxido nítrico","pre-entreno"]},
+  {name:"cafeína anhydrous",kcal:0,p:0,c:0,f:0,per:100,tags:["cafeína","pre-entreno","foco","rendimiento","200mg"]},
+  {name:"pre-entreno completo",kcal:20,p:0,c:4,f:0,per:1,tags:["preworkout","cafeína","beta-alanina","citrulina","energía"]},
+  {name:"gel energía cafeína",kcal:100,p:0,c:25,f:0,per:1,tags:["gel","cafeína","running","maratón","ciclismo"]},
+  {name:"barrita recuperación",kcal:250,p:20,c:30,f:5,per:1,tags:["recuperación","proteína","carb","post-entreno","ratio 3:1"]},
+  {name:"bebida recuperación",kcal:150,p:15,c:25,f:1,per:100,tags:["recuperación","líquida","rápida","electrolitos","proteína"]},
+  {name:"HMB",kcal:0,p:0,c:0,f:0,per:100,tags:["hmb","leucina","anticatabólico","recuperación","mayores"]},
+  {name:"colágeno hidrolizado",kcal:360,p:90,c:0,f:0,per:100,tags:["colágeno","articulaciones","piel","tendones","10g día"]},
+  {name:"magnésio bisglicinato",kcal:0,p:0,c:0,f:0,per:100,tags:["magnesio","bisglicinato","sueño","calambres","absorción"]},
+  {name:"zinc",kcal:0,p:0,c:0,f:0,per:100,tags:["zinc","inmunidad","testosterona","piel","15mg día"]},
+  {name:"vitamina D3",kcal:0,p:0,c:0,f:0,per:100,tags:["vitamina d3","huesos","inmunidad","estado ánimo","4000 UI"]},
+  {name:"omega 3 EPA/DHA",kcal:90,p:0,c:0,f:10,per:100,tags:["omega3","epa","dha","corazón","cerebro","inflamación"]},
+  {name:"multivitamínico",kcal:0,p:0,c:0,f:0,per:100,tags:["multivitamínico","cobertura","seguro","déficits","diario"]},
+
+  // ===== ESPECIAS INTERNACIONALES COMUNES =====
+  {name:"salsa tamari",kcal:53,p:8,c:5,f:0,per:100,tags:["tamari","soja","sin gluten","japón","sushi"]},
+  {name:"misso pasta",kcal:198,p:12,c:26,f:6,per:100,tags:["miso","pasta","fermentado","sopa","umami","probiótico"]},
+  {name:"salsa hoisin",kcal:150,p:4,c:35,f:0,per:100,tags:["hoisin","dulce","china","pato","cerdo","vegano"]},
+  {name:"salsa ostras",kcal:90,p:3,c:18,f:0,per:100,tags:["ostras","china","umami","salteados","vegetales"]},
+  {name:"aceite chile",kcal:884,p:0,c:0,f:100,per:100,tags:["aceite","chile","picante","china","dumplings"]},
+  {name:"pasta curry rojo",kcal:250,p:5,c:15,f:20,per:100,tags:["curry","rojo","tailandia","leche coco","picante"]},
+  {name:"pasta curry verde",kcal:250,p:5,c:15,f:20,per:100,tags:["curry","verde","tailandia","albahaca tailandesa","picante"]},
+  {name:"leche coco lata",kcal:230,p:2,c:6,f:24,per:100,tags:["leche","coco","lata","curry","postres","vegano"]},
+  {name:"crema coco",kcal:330,p:3,c:7,f:35,per:100,tags:["crema","coco","espesa","postres","batidos"]},
+  {name:"harina arroz",kcal:366,p:6,c:80,f:1,per:100,tags:["harina","arroz","sin gluten","rebozados","fideos"]},
+  {name:"harina garbanzo",kcal:387,p:22,c:58,f:7,per:100,tags:["harina","garbanzo","besan","tortillas","vegano","proteína"]},
+  {name:"harina almendra",kcal:600,p:21,c:20,f:54,per:100,tags:["harina","almendra","keto","sin gluten","repostería"]},
+  {name:"harina coco",kcal:400,p:20,c:60,f:14,per:100,tags:["harina","coco","keto","fibra","absorbe líquido"]},
+  {name:"psyllium husk",kcal:200,p:0,c:80,f:0,per:100,tags:["psyllium","fibra soluble","intestino","keto","pan"]},
+  {name:"eritritol",kcal:0,p:0,c:100,f:0,per:100,tags:["eritritol","edulcorante","0 cal","keto","horneado"]},
+  {name:"alulosa",kcal:0,p:0,c:100,f:0,per:100,tags:["alulosa","edulcorante","0 cal","carameliza","keto"]},
+  {name:"monk fruit",kcal:0,p:0,c:100,f:0,per:100,tags:["monk fruit","fruta monje","edulcorante","natural","0 cal"]},
+];
+
+// ============================================================
+// LOCAL EXERCISE DATABASE (for workout logging & AI)
+// ============================================================
+const EXERCISE_DB = [
+  // Pecho
+  {name:"press banca barra",muscle:"chest",secondary:["triceps","front delt"],equipment:"barbell",type:"compound",mechanic:"push"},
+  {name:"press banca mancuernas",muscle:"chest",secondary:["triceps","front delt"],equipment:"dumbbell",type:"compound",mechanic:"push"},
+  {name:"press banca inclinada barra",muscle:"upper chest",secondary:["triceps","front delt"],equipment:"barbell",type:"compound",mechanic:"push"},
+  {name:"press banca inclinada mancuernas",muscle:"upper chest",secondary:["triceps","front delt"],equipment:"dumbbell",type:"compound",mechanic:"push"},
+  {name:"press banca declinada",muscle:"lower chest",secondary:["triceps"],equipment:"barbell",type:"compound",mechanic:"push"},
+  {name:"aperturas mancuernas plano",muscle:"chest",secondary:[],equipment:"dumbbell",type:"isolation",mechanic:"fly"},
+  {name:"aperturas mancuernas inclinado",muscle:"upper chest",secondary:[],equipment:"dumbbell",type:"isolation",mechanic:"fly"},
+  {name:"aperturas polea alta (crossover)",muscle:"chest",secondary:[],equipment:"cable",type:"isolation",mechanic:"fly"},
+  {name:"aperturas polea baja",muscle:"upper chest",secondary:[],equipment:"cable",type:"isolation",mechanic:"fly"},
+  {name:"aperturas máquina (pec deck)",muscle:"chest",secondary:[],equipment:"machine",type:"isolation",mechanic:"fly"},
+  {name:"press máquina pecho",muscle:"chest",secondary:["triceps"],equipment:"machine",type:"compound",mechanic:"push"},
+  {name:"flexiones suelo",muscle:"chest",secondary:["triceps","front delt","core"],equipment:"bodyweight",type:"compound",mechanic:"push"},
+  {name:"flexiones anillas",muscle:"chest",secondary:["triceps","front delt","core"],equipment:"rings",type:"compound",mechanic:"push"},
+  {name:"fondos paralelas (dips)",muscle:"lower chest",secondary:["triceps","front delt"],equipment:"bodyweight",type:"compound",mechanic:"push"},
+  {name:"press svend",muscle:"chest",secondary:["front delt"],equipment:"plate",type:"isolation",mechanic:"push"},
+  {name:"pull-over mancuerna",muscle:"chest",secondary:["lats","serratus"],equipment:"dumbbell",type:"isolation",mechanic:"pull"},
+
+  // Espalda
+  {name:"dominadas pronadas",muscle:"lats",secondary:["biceps","rear delt","rhomboids"],equipment:"bodyweight",type:"compound",mechanic:"pull"},
+  {name:"dominadas supinadas (chin-ups)",muscle:"lats",secondary:["biceps","rear delt"],equipment:"bodyweight",type:"compound",mechanic:"pull"},
+  {name:"dominadas neutras",muscle:"lats",secondary:["biceps","rear delt"],equipment:"bodyweight",type:"compound",mechanic:"pull"},
+  {name:"dominadas lastradas",muscle:"lats",secondary:["biceps","rear delt"],equipment:"weighted",type:"compound",mechanic:"pull"},
+  {name:"jalón polea alta (lat pulldown)",muscle:"lats",secondary:["biceps","rear delt"],equipment:"cable",type:"compound",mechanic:"pull"},
+  {name:"jalón polea agarre cerrado",muscle:"lats",secondary:["biceps","rear delt"],equipment:"cable",type:"compound",mechanic:"pull"},
+  {name:"jalón polea agarre inverso",muscle:"lats",secondary:["biceps"],equipment:"cable",type:"compound",mechanic:"pull"},
+  {name:"remo barra (barbell row)",muscle:"lats",secondary:["rhomboids","rear delt","biceps","lower back"],equipment:"barbell",type:"compound",mechanic:"pull"},
+  {name:"remo mancuerna una mano",muscle:"lats",secondary:["rhomboids","rear delt","biceps"],equipment:"dumbbell",type:"compound",mechanic:"pull"},
+  {name:"remo en T (T-bar row)",muscle:"lats",secondary:["rhomboids","rear delt","biceps"],equipment:"landmine",type:"compound",mechanic:"pull"},
+  {name:"remo máquina (seated row)",muscle:"lats",secondary:["rhomboids","rear delt","biceps"],equipment:"machine",type:"compound",mechanic:"pull"},
+  {name:"remo polea baja sentado",muscle:"lats",secondary:["rhomboids","rear delt","biceps"],equipment:"cable",type:"compound",mechanic:"pull"},
+  {name:"face pulls",muscle:"rear delt",secondary:["rhomboids","traps mid","rotator cuff"],equipment:"cable",type:"isolation",mechanic:"pull"},
+  {name:"pull-over polea",muscle:"lats",secondary:["chest","serratus"],equipment:"cable",type:"isolation",mechanic:"pull"},
+  {name:"hiperextensiones (lower back)",muscle:"lower back",secondary:["glutes","hamstrings"],equipment:"bodyweight",type:"isolation",mechanic:"hinge"},
+  {name:"peso muerto rumano",muscle:"hamstrings",secondary:["glutes","lower back","lats"],equipment:"barbell",type:"compound",mechanic:"hinge"},
+  {name:"peso muerto convencional",muscle:"full back",secondary:["glutes","hamstrings","traps","forearms"],equipment:"barbell",type:"compound",mechanic:"hinge"},
+  {name:"peso muerto sumo",muscle:"full back",secondary:["glutes","quads","adductors"],equipment:"barbell",type:"compound",mechanic:"hinge"},
+  {name:"good mornings",muscle:"lower back",secondary:["hamstrings","glutes"],equipment:"barbell",type:"compound",mechanic:"hinge"},
+  {name:"remo gironda",muscle:"lats",secondary:["rear delt","rhomboids"],equipment:"barbell",type:"compound",mechanic:"pull"},
+  {name:"dominadas asistidas máquina",muscle:"lats",secondary:["biceps","rear delt"],equipment:"machine",type:"compound",mechanic:"pull"},
+  {name:"jalón tras nuca",muscle:"lats",secondary:["rear delt","traps"],equipment:"cable",type:"compound",mechanic:"pull"},
+
+  // Hombros
+  {name:"press militar barra",muscle:"front delt",secondary:["side delt","triceps","upper chest"],equipment:"barbell",type:"compound",mechanic:"push"},
+  {name:"press militar mancuernas sentado",muscle:"front delt",secondary:["side delt","triceps"],equipment:"dumbbell",type:"compound",mechanic:"push"},
+  {name:"press militar mancuernas de pie",muscle:"front delt",secondary:["side delt","triceps","core"],equipment:"dumbbell",type:"compound",mechanic:"push"},
+  {name:"press arnold",muscle:"front delt",secondary:["side delt","rear delt","triceps"],equipment:"dumbbell",type:"compound",mechanic:"push"},
+  {name:"press máquina hombros",muscle:"front delt",secondary:["side delt","triceps"],equipment:"machine",type:"compound",mechanic:"push"},
+  {name:"elevaciones laterales mancuernas",muscle:"side delt",secondary:[],equipment:"dumbbell",type:"isolation",mechanic:"raise"},
+  {name:"elevaciones laterales cable",muscle:"side delt",secondary:[],equipment:"cable",type:"isolation",mechanic:"raise"},
+  {name:"elevaciones laterales máquina",muscle:"side delt",secondary:[],equipment:"machine",type:"isolation",mechanic:"raise"},
+  {name:"elevaciones frontales mancuernas",muscle:"front delt",secondary:[],equipment:"dumbbell",type:"isolation",mechanic:"raise"},
+  {name:"elevaciones frontales disco",muscle:"front delt",secondary:[],equipment:"plate",type:"isolation",mechanic:"raise"},
+  {name:"pájaros mancuernas (rear delt fly)",muscle:"rear delt",secondary:["rhomboids","traps mid"],equipment:"dumbbell",type:"isolation",mechanic:"fly"},
+  {name:"pájaros cable (face pull variación)",muscle:"rear delt",secondary:["rhomboids","traps mid"],equipment:"cable",type:"isolation",mechanic:"fly"},
+  {name:"pájaros máquina (rear delt pec deck)",muscle:"rear delt",secondary:[],equipment:"machine",type:"isolation",mechanic:"fly"},
+  {name:"elevaciones laterales inclinado (rear delt)",muscle:"rear delt",secondary:[],equipment:"dumbbell",type:"isolation",mechanic:"raise"},
+  {name:"press tras nuca",muscle:"side delt",secondary:["front delt","triceps"],equipment:"barbell",type:"compound",mechanic:"push"},
+  {name:"pike push-ups",muscle:"front delt",secondary:["triceps","side delt"],equipment:"bodyweight",type:"compound",mechanic:"push"},
+  {name:"handstand push-ups",muscle:"front delt",secondary:["triceps","side delt","core"],equipment:"bodyweight",type:"compound",mechanic:"push"},
+  {name:"encogimientos trapecio barra",muscle:"traps upper",secondary:[],equipment:"barbell",type:"isolation",mechanic:"shrug"},
+  {name:"encogimientos trapecio mancuernas",muscle:"traps upper",secondary:[],equipment:"dumbbell",type:"isolation",mechanic:"shrug"},
+  {name:"encogimientos trapecio máquina",muscle:"traps upper",secondary:[],equipment:"machine",type:"isolation",mechanic:"shrug"},
+
+  // Bíceps
+  {name:"curl barra",muscle:"biceps",secondary:["forearms"],equipment:"barbell",type:"isolation",mechanic:"curl"},
+  {name:"curl barra EZ",muscle:"biceps",secondary:["forearms"],equipment:"ez-bar",type:"isolation",mechanic:"curl"},
+  {name:"curl mancuernas alterno",muscle:"biceps",secondary:["forearms"],equipment:"dumbbell",type:"isolation",mechanic:"curl"},
+  {name:"curl mancuernas simultáneo",muscle:"biceps",secondary:["forearms"],equipment:"dumbbell",type:"isolation",mechanic:"curl"},
+  {name:"curl martillo (hammer curl)",muscle:"brachialis",secondary:["biceps","forearms"],equipment:"dumbbell",type:"isolation",mechanic:"curl"},
+  {name:"curl martillo cable",muscle:"brachialis",secondary:["biceps","forearms"],equipment:"cable",type:"isolation",mechanic:"curl"},
+  {name:"curl concentrado",muscle:"biceps",secondary:[],equipment:"dumbbell",type:"isolation",mechanic:"curl"},
+  {name:"curl predicador (preacher curl)",muscle:"biceps",secondary:[],equipment:"ez-bar",type:"isolation",mechanic:"curl"},
+  {name:"curl predicador máquina",muscle:"biceps",secondary:[],equipment:"machine",type:"isolation",mechanic:"curl"},
+  {name:"curl cable baja",muscle:"biceps",secondary:["forearms"],equipment:"cable",type:"isolation",mechanic:"curl"},
+  {name:"curl cable alta (overhead)",muscle:"biceps",secondary:[],equipment:"cable",type:"isolation",mechanic:"curl"},
+  {name:"curl spider",muscle:"biceps",secondary:[],equipment:"dumbbell",type:"isolation",mechanic:"curl"},
+  {name:"curl Zottman",muscle:"biceps",secondary:["forearms","brachialis"],equipment:"dumbbell",type:"isolation",mechanic:"curl"},
+  {name:"curl 21s",muscle:"biceps",secondary:["forearms"],equipment:"barbell",type:"isolation",mechanic:"curl"},
+
+  // Tríceps
+  {name:"extensiones tríceps polea alta (pushdown)",muscle:"triceps",secondary:[],equipment:"cable",type:"isolation",mechanic:"extension"},
+  {name:"extensiones tríceps cuerda",muscle:"triceps",secondary:[],equipment:"cable",type:"isolation",mechanic:"extension"},
+  {name:"extensiones tríceps barra V",muscle:"triceps",secondary:[],equipment:"cable",type:"isolation",mechanic:"extension"},
+  {name:"extensiones tríceps mancuerna sobre cabeza",muscle:"triceps long head",secondary:[],equipment:"dumbbell",type:"isolation",mechanic:"extension"},
+  {name:"extensiones tríceps mancuerna una mano",muscle:"triceps",secondary:[],equipment:"dumbbell",type:"isolation",mechanic:"extension"},
+  {name:"extensiones tríceps EZ barra sobre cabeza",muscle:"triceps long head",secondary:[],equipment:"ez-bar",type:"isolation",mechanic:"extension"},
+  {name:"press francés (skull crushers)",muscle:"triceps",secondary:[],equipment:"ez-bar",type:"isolation",mechanic:"extension"},
+  {name:"press francés mancuernas",muscle:"triceps",secondary:[],equipment:"dumbbell",type:"isolation",mechanic:"extension"},
+  {name:"fondos banco (bench dips)",muscle:"triceps",secondary:["front delt","chest"],equipment:"bodyweight",type:"compound",mechanic:"push"},
+  {name:"fondos paralelas (dips)",muscle:"triceps",secondary:["chest","front delt"],equipment:"bodyweight",type:"compound",mechanic:"push"},
+  {name:"fondos lastrados",muscle:"triceps",secondary:["chest","front delt"],equipment:"weighted",type:"compound",mechanic:"push"},
+  {name:"press banca agarre estrecho (close grip)",muscle:"triceps",secondary:["chest","front delt"],equipment:"barbell",type:"compound",mechanic:"push"},
+  {name:"kickbacks mancuerna",muscle:"triceps",secondary:[],equipment:"dumbbell",type:"isolation",mechanic:"extension"},
+  {name:"kickbacks cable",muscle:"triceps",secondary:[],equipment:"cable",type:"isolation",mechanic:"extension"},
+  {name:"extensiones tríceps máquina",muscle:"triceps",secondary:[],equipment:"machine",type:"isolation",mechanic:"extension"},
+  {name:"push-ups diamante",muscle:"triceps",secondary:["chest","front delt"],equipment:"bodyweight",type:"compound",mechanic:"push"},
+
+  // Pierna - Cuádriceps
+  {name:"sentadilla libre barra trasera (back squat)",muscle:"quads",secondary:["glutes","core","lower back"],equipment:"barbell",type:"compound",mechanic:"squat"},
+  {name:"sentadilla frontal (front squat)",muscle:"quads",secondary:["core","upper back","glutes"],equipment:"barbell",type:"compound",mechanic:"squat"},
+  {name:"sentadilla goblet",muscle:"quads",secondary:["glutes","core"],equipment:"dumbbell",type:"compound",mechanic:"squat"},
+  {name:"sentadilla búlgara (bulgarian split squat)",muscle:"quads",secondary:["glutes","core"],equipment:"dumbbell",type:"unilateral",mechanic:"squat"},
+  {name:"sentadilla hack máquina",muscle:"quads",secondary:["glutes"],equipment:"machine",type:"compound",mechanic:"squat"},
+  {name:"press piernas 45°",muscle:"quads",secondary:["glutes","hamstrings"],equipment:"machine",type:"compound",mechanic:"push"},
+  {name:"press piernas horizontal",muscle:"quads",secondary:["glutes","hamstrings"],equipment:"machine",type:"compound",mechanic:"push"},
+  {name:"press una pierna",muscle:"quads",secondary:["glutes"],equipment:"machine",type:"unilateral",mechanic:"push"},
+  {name:"extensiones cuádriceps máquina",muscle:"quads",secondary:[],equipment:"machine",type:"isolation",mechanic:"extension"},
+  {name:"zancadas (lunges) mancuernas",muscle:"quads",secondary:["glutes","core"],equipment:"dumbbell",type:"unilateral",mechanic:"lunge"},
+  {name:"zancadas caminando",muscle:"quads",secondary:["glutes","core"],equipment:"bodyweight",type:"unilateral",mechanic:"lunge"},
+  {name:"zancadas reversa",muscle:"glutes",secondary:["quads","core"],equipment:"dumbbell",type:"unilateral",mechanic:"lunge"},
+  {name:"step-ups",muscle:"quads",secondary:["glutes","core"],equipment:"dumbbell",type:"unilateral",mechanic:"step"},
+  {name:"sentadilla sissy",muscle:"quads",secondary:[],equipment:"bodyweight",type:"isolation",mechanic:"squat"},
+  {name:"sentadilla pared (wall sit)",muscle:"quads",secondary:["glutes"],equipment:"bodyweight",type:"isometric",mechanic:"squat"},
+
+  // Pierna - Isquios y Glúteos
+  {name:"peso muerto rumano (RDL)",muscle:"hamstrings",secondary:["glutes","lower back","lats"],equipment:"barbell",type:"compound",mechanic:"hinge"},
+  {name:"peso muerto rumano mancuernas",muscle:"hamstrings",secondary:["glutes","lower back"],equipment:"dumbbell",type:"compound",mechanic:"hinge"},
+  {name:"peso muerto una pierna (single leg RDL)",muscle:"hamstrings",secondary:["glutes","core","balance"],equipment:"dumbbell",type:"unilateral",mechanic:"hinge"},
+  {name:"curl femoral tumbado máquina",muscle:"hamstrings",secondary:[],equipment:"machine",type:"isolation",mechanic:"curl"},
+  {name:"curl femoral sentado máquina",muscle:"hamstrings",secondary:[],equipment:"machine",type:"isolation",mechanic:"curl"},
+  {name:"curl femoral de pie máquina",muscle:"hamstrings",secondary:[],equipment:"machine",type:"isolation",mechanic:"curl"},
+  {name:"curl femoral nórdico (nordic curl)",muscle:"hamstrings",secondary:["glutes"],equipment:"bodyweight",type:"isolation",mechanic:"curl"},
+  {name:"hip thrust barra",muscle:"glutes",secondary:["hamstrings","quads"],equipment:"barbell",type:"compound",mechanic:"thrust"},
+  {name:"hip thrust mancuerna",muscle:"glutes",secondary:["hamstrings"],equipment:"dumbbell",type:"compound",mechanic:"thrust"},
+  {name:"hip thrust una pierna",muscle:"glutes",secondary:["hamstrings","core"],equipment:"bodyweight",type:"unilateral",mechanic:"thrust"},
+  {name:"glute kickback cable",muscle:"glutes",secondary:[],equipment:"cable",type:"isolation",mechanic:"kickback"},
+  {name:"glute kickback máquina",muscle:"glutes",secondary:[],equipment:"machine",type:"isolation",mechanic:"kickback"},
+  {name:"abducción cadera máquina",muscle:"glute medius",secondary:["tfl"],equipment:"machine",type:"isolation",mechanic:"abduction"},
+  {name:"abducción cadera banda elástica",muscle:"glute medius",secondary:["tfl"],equipment:"band",type:"isolation",mechanic:"abduction"},
+  {name:"clamshells banda",muscle:"glute medius",secondary:[],equipment:"band",type:"isolation",mechanic:"abduction"},
+  {name:"puente glúteos (glute bridge)",muscle:"glutes",secondary:["hamstrings"],equipment:"bodyweight",type:"isolation",mechanic:"thrust"},
+  {name:"puente glúteos una pierna",muscle:"glutes",secondary:["hamstrings","core"],equipment:"bodyweight",type:"unilateral",mechanic:"thrust"},
+  {name:"buenos días (good mornings)",muscle:"hamstrings",secondary:["glutes","lower back"],equipment:"barbell",type:"compound",mechanic:"hinge"},
+  {name:"hiperextensiones 45°",muscle:"glutes",secondary:["hamstrings","lower back"],equipment:"bodyweight",type:"isolation",mechanic:"hinge"},
+  {name:"hiperextensiones 45° lastradas",muscle:"glutes",secondary:["hamstrings","lower back"],equipment:"weighted",type:"isolation",mechanic:"hinge"},
+
+  // Pierna - Gemelos
+  {name:"elevación gemelos de pie máquina",muscle:"gastrocnemius",secondary:["soleus"],equipment:"machine",type:"isolation",mechanic:"calf raise"},
+  {name:"elevación gemelos sentado máquina",muscle:"soleus",secondary:[],equipment:"machine",type:"isolation",mechanic:"calf raise"},
+  {name:"elevación gemelos mancuernas",muscle:"gastrocnemius",secondary:["soleus"],equipment:"dumbbell",type:"isolation",mechanic:"calf raise"},
+  {name:"elevación gemelos barra",muscle:"gastrocnemius",secondary:["soleus"],equipment:"barbell",type:"isolation",mechanic:"calf raise"},
+  {name:"elevación gemelos press piernas",muscle:"gastrocnemius",secondary:["soleus"],equipment:"machine",type:"isolation",mechanic:"calf raise"},
+  {name:"elevación gemelos una pierna",muscle:"gastrocnemius",secondary:["soleus","balance"],equipment:"bodyweight",type:"unilateral",mechanic:"calf raise"},
+  {name:"saltos caja (box jumps)",muscle:"calves",secondary:["quads","glutes","explosive"],equipment:"box",type:"plyometric",mechanic:"jump"},
+  {name:"saltos comba",muscle:"calves",secondary:["cardio","coordination"],equipment:"rope",type:"plyometric",mechanic:"jump"},
+
+  // Core
+  {name:"plancha frontal (plank)",muscle:"core",secondary:["shoulders","glutes"],equipment:"bodyweight",type:"isometric",mechanic:"anti-extension"},
+  {name:"plancha lateral (side plank)",muscle:"obliques",secondary:["Ql","glute medius"],equipment:"bodyweight",type:"isometric",mechanic:"anti-lateral flexion"},
+  {name:"plancha con elevación brazo/pierna",muscle:"core",secondary:["shoulders","glutes","anti-rotation"],equipment:"bodyweight",type:"isometric",mechanic:"anti-rotation"},
+  {name:"dead bug",muscle:"core",secondary:["hip flexors"],equipment:"bodyweight",type:"isolation",mechanic:"anti-extension"},
+  {name:"bird dog",muscle:"core",secondary:["glutes","lower back","anti-rotation"],equipment:"bodyweight",type:"isolation",mechanic:"anti-rotation"},
+  {name:"crunch abdominal",muscle:"rectus abdominis",secondary:[],equipment:"bodyweight",type:"isolation",mechanic:"flexion"},
+  {name:"crunch bicicleta",muscle:"obliques",secondary:["rectus abdominis"],equipment:"bodyweight",type:"isolation",mechanic:"rotation"},
+  {name:"crunch reverso",muscle:"lower abs",secondary:[],equipment:"bodyweight",type:"isolation",mechanic:"flexion"},
+  {name:"elevación piernas colgado (hanging leg raise)",muscle:"lower abs",secondary:["hip flexors","grip"],equipment:"pull-up bar",type:"isolation",mechanic:"flexion"},
+  {name:"elevación rodillas colgado (hanging knee raise)",muscle:"lower abs",secondary:["hip flexors","grip"],equipment:"pull-up bar",type:"isolation",mechanic:"flexion"},
+  {name:"toes to bar",muscle:"core",secondary:["hip flexors","grip","shoulders"],equipment:"pull-up bar",type:"isolation",mechanic:"flexion"},
+  {name:"rueda abdominal (ab wheel)",muscle:"core",secondary:["shoulders","lats","anti-extension"],equipment:"ab wheel",type:"isolation",mechanic:"anti-extension"},
+  {name:"plancha con toque hombro",muscle:"core",secondary:["shoulders","anti-rotation"],equipment:"bodyweight",type:"isometric",mechanic:"anti-rotation"},
+  {name:"ruso twist (russian twist)",muscle:"obliques",secondary:["rectus abdominis"],equipment:"bodyweight",type:"isolation",mechanic:"rotation"},
+  {name:"ruso twist con peso",muscle:"obliques",secondary:["rectus abdominis"],equipment:"dumbbell",type:"isolation",mechanic:"rotation"},
+  {name:"v-ups",muscle:"rectus abdominis",secondary:["hip flexors"],equipment:"bodyweight",type:"isolation",mechanic:"flexion"},
+  {name:"hollow body hold",muscle:"core",secondary:["hip flexors"],equipment:"bodyweight",type:"isometric",mechanic:"anti-extension"},
+  {name:"superman (lumbar)",muscle:"lower back",secondary:["glutes","mid traps"],equipment:"bodyweight",type:"isolation",mechanic:"extension"},
+  {name:"pallof press",muscle:"core",secondary:["obliques","anti-rotation"],equipment:"cable",type:"isolation",mechanic:"anti-rotation"},
+  {name:"cable crunch",muscle:"rectus abdominis",secondary:[],equipment:"cable",type:"isolation",mechanic:"flexion"},
+  {name:"woodchoppers cable",muscle:"obliques",secondary:["core","shoulders"],equipment:"cable",type:"isolation",mechanic:"rotation"},
+  {name:"correr ritmo fácil",muscle:"cardio",secondary:["legs","core"],equipment:"none",type:"cardio",mechanic:"steady state"},
+  {name:"correr tempo",muscle:"cardio",secondary:["legs"],equipment:"none",type:"cardio",mechanic:"threshold"},
+  {name:"correr series (intervalos)",muscle:"cardio",secondary:["legs"],equipment:"none",type:"cardio",mechanic:"intervals"},
+  {name:"correr fartlek",muscle:"cardio",secondary:["legs"],equipment:"none",type:"cardio",mechanic:"fartlek"},
+  {name:"correr cuestas",muscle:"cardio",secondary:["legs","glutes","power"],equipment:"none",type:"cardio",mechanic":"hill repeats"},
+  {name:"ciclismo carretera",muscle:"cardio",secondary:["quads","glutes"],equipment:"bike",type:"cardio",mechanic:"steady state"},
+  {name:"ciclismo indoor (spinning)",muscle:"cardio",secondary:["quads","glutes"],equipment:"bike indoor",type:"cardio",mechanic:"intervals"},
+  {name:"natación estilo libre",muscle:"cardio",secondary:["full body","shoulders","lats"],equipment:"pool",type:"cardio",mechanic:"steady state"},
+  {name:"natación series",muscle:"cardio",secondary:["full body"],equipment:"pool",type:"cardio",mechanic:"intervals"},
+  {name:"remo ergómetro (rowing)",muscle:"cardio",secondary:["back","legs","core"],equipment:"rower",type:"cardio",mechanic:"steady state"},
+  {name:"remo series",muscle:"cardio",secondary:["back","legs","core"],equipment:"rower",type:"cardio",mechanic:"intervals"},
+  {name:"elíptica",muscle:"cardio",secondary:["legs","arms"],equipment:"elliptical",type:"cardio",mechanic:"steady state"},
+  {name:"caminar rápido",muscle:"cardio",secondary:["legs"],equipment:"none",type:"cardio",mechanic":"steady state"},
+  {name:"senderismo",muscle:"cardio",secondary:["legs","glutes","core"],equipment:"none",type:"cardio",mechanic":"steady state"},
+  {name:"fútbol",muscle:"cardio",secondary:["legs","agility","intervals"],equipment:"ball",type:"sport",mechanic:"intermittent"},
+  {name:"baloncesto",muscle:"cardio",secondary:["legs","jumping","agility"],equipment:"ball",type:"sport",mechanic:"intermittent"},
+  {name:"tenis/pádel",muscle:"cardio",secondary:["legs","core","shoulder"],equipment:"racket",type:"sport",mechanic:"intermittent"},
+  {name:"boxeo / striking",muscle:"cardio",secondary:["core","shoulders","intervals"],equipment:"bag/gloves",type:"sport",mechanic:"intervals"},
+  {name:"HIIT peso corporal",muscle:"cardio",secondary:["full body"],equipment:"bodyweight",type:"cardio",mechanic:"intervals"},
+  {name:"burpees",muscle:"full body",secondary:["cardio","explosive"],equipment:"bodyweight",type:"cardio",mechanic":"intervals"},
+  {name:"mountain climbers",muscle:"core",secondary:["cardio","shoulders","hip flexors"],equipment:"bodyweight",type:"cardio",mechanic":"intervals"},
+  {name:"battle ropes",muscle:"shoulders",secondary:["core","cardio","grip"],equipment:"ropes",type:"cardio",mechanic":"intervals"},
+  {name:"sled push",muscle:"legs",secondary:["cardio","core","power"],equipment:"sled",type:"cardio",mechanic":"push"},
+  {name:"sled pull",muscle:"back",secondary:["cardio","core","grip"],equipment:"sled",type:"cardio",mechanic":"pull"},
+  {name:"kettlebell swing",muscle:"posterior chain",secondary:["core","cardio","explosive"],equipment:"kettlebell",type:"ballistic",mechanic:"hinge"},
+  {name:"turkish get-up",muscle:"full body",secondary:["shoulders","core","stability"],equipment:"kettlebell",type:"complex",mechanic:"carry"},
+  {name:"farmer walk",muscle:"traps",secondary:["forearms","core","glutes"],equipment:"dumbbells",type:"carry",mechanic":"walk"},
+  {name:"suitcase carry",muscle:"obliques",secondary:["core","forearms","glutes"],equipment:"dumbbell",type:"carry",mechanic:"walk"},
+  {name:"overhead carry",muscle:"shoulders",secondary:["core","traps","stability"],equipment:"dumbbell/kettlebell",type:"carry",mechanic":"walk"},
+  {name:"waiter walk",muscle:"shoulders",secondary:["core","stability"],equipment:"kettlebell",type:"carry",mechanic":"walk"},
+  {name:"cat-camel",muscle:"spine",secondary:["core"],equipment:"bodyweight",type:"mobility",mechanic:"flexion-extension"},
+  {name:"thread the needle",muscle:"thoracic",secondary:["shoulders"],equipment:"bodyweight",type:"mobility",mechanic:"rotation"},
+  {name:"world's greatest stretch",muscle:"full body",secondary:["hips","thoracic","hamstrings"],equipment:"bodyweight",type:"mobility",mechanic":"dynamic"},
+  {name:"90/90 hip stretch",muscle:"hips",secondary:["glutes","internal rotation"],equipment:"bodyweight",type:"mobility",mechanic":"stretch"},
+  {name:"pigeon pose",muscle:"glutes",secondary:["hips","piriformis"],equipment:"bodyweight",type:"mobility",mechanic":"stretch"},
+  {name:"couch stretch",muscle:"quads",secondary:["hip flexors"],equipment:"bodyweight",type:"mobility",mechanic":"stretch"},
+  {name:"dorso flexión tobillo pared",muscle:"ankles",secondary:["calves"],equipment:"wall",type:"mobility",mechanic":"dorsiflexion"},
+  {name:"band pull-aparts",muscle:"rear delt",secondary:["rhomboids","traps"],equipment:"band",type:"prehab",mechanic:"pull"},
+  {name:"band dislocates",muscle:"shoulders",secondary:["chest","biceps"],equipment:"band",type:"mobility",mechanic":"circumduction"},
+  {name:"face pulls banda",muscle:"rear delt",secondary:["rhomboids","rotator cuff"],equipment:"band",type:"prehab",mechanic":"pull"},
+  {name:"YTWL suelo",muscle:"scapular stabilizers",secondary:["rear delt","lower traps"],equipment:"bodyweight",type:"prehab",mechanic:"scapular"},
+  {name:"push-up plus",muscle:"serratus anterior",secondary:["chest","triceps"],equipment:"bodyweight",type:"prehab",mechanic":"protraction"},
+  {name:"scapular push-ups",muscle:"serratus anterior",secondary:["rhomboids"],equipment:"bodyweight",type:"prehab",mechanic:"protraction-retraction"},
+  {name:"dead hang",muscle:"grip",secondary:["lats","shoulders","decompression"],equipment:"pull-up bar",type:"mobility",mechanic":"hang"},
+  {name:"active hang",muscle:"lats",secondary:["scapular control","grip"],equipment:"pull-up bar",type:"prehab",mechanic":"depression"},
+  {name:"skin the cat",muscle:"shoulders",secondary:["lats","core","mobility"],equipment:"rings",type:"mobility",mechanic":"rotation"},
+  {name:"german hang",muscle:"shoulders",secondary:["biceps","chest","mobility"],equipment:"rings",type:"mobility",mechanic":"extension"},
+  {name:"jefferson curl",muscle:"spine",secondary:["hamstrings","lower back"],equipment:"barbell",type:"mobility",mechanic:"segmental flexion"},
 ];
 
 // ============================================================
@@ -1307,6 +2048,7 @@ let sleepLog = [];
 let mouseX = 0, mouseY = 0;
 let memoryCloudPts = [];
 let foodSearchDebounce = null;
+let exerciseSearchDebounce = null;
 
 // ============================================================
 // INIT - everything runs here after DOM is ready
@@ -1378,6 +2120,24 @@ function bindGlobalEventListeners() {
   // Food macro inputs
   ['food-protein','food-carbs','food-fat'].forEach(id => {
     $('#'+id).addEventListener('input', updateFoodCalories);
+  });
+
+  // Exercise search
+  $('#exercise-search').addEventListener('input', e => {
+    clearTimeout(exerciseSearchDebounce);
+    exerciseSearchDebounce = setTimeout(() => {
+      const results = searchExercise(e.target.value);
+      renderExerciseResults(results);
+    }, 120);
+  });
+  $('#exercise-search').addEventListener('focus', e => {
+    const results = searchExercise(e.target.value);
+    renderExerciseResults(results);
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#exercise-search') && !e.target.closest('#exercise-results')) {
+      $('#exercise-results').style.display = 'none';
+    }
   });
 
   // AI insight inputs
@@ -1539,7 +2299,61 @@ function searchFood(query) {
   return FOOD_DB.filter(f =>
     f.name.toLowerCase().includes(q) ||
     f.tags.some(t => t.toLowerCase().includes(q))
-  ).slice(0, 8);
+  ).slice(0, 12);
+}
+
+// ============================================================
+// EXERCISE SEARCH & AI
+// ============================================================
+function searchExercise(query) {
+  const q = query.toLowerCase().trim();
+  if (!q) return [];
+  return EXERCISE_DB.filter(e =>
+    e.name.toLowerCase().includes(q) ||
+    e.muscle.toLowerCase().includes(q) ||
+    (e.secondary && e.secondary.some(s => s.toLowerCase().includes(q))) ||
+    e.equipment.toLowerCase().includes(q) ||
+    e.type.toLowerCase().includes(q)
+  ).slice(0, 12);
+}
+
+function renderExerciseResults(results) {
+  const container = $('#exercise-results');
+  if (!results.length) { container.style.display = 'none'; return; }
+  container.innerHTML = results.map(e => `
+    <div class="exercise-result" data-exercise='${JSON.stringify(e).replace(/'/g, "&#39;")}'>
+      <div class="exercise-result-info">
+        <div class="exercise-result-name">${e.name}</div>
+        <div class="exercise-result-meta">
+          <span class="exercise-muscle">${e.muscle}</span>
+          <span class="exercise-equipment">${e.equipment}</span>
+          <span class="exercise-type">${e.type}</span>
+        </div>
+      </div>
+      <button class="exercise-result-add" aria-label="Añadir ${e.name}">+</button>
+    </div>
+  `).join('');
+  container.style.display = 'block';
+  $$('.exercise-result', container).forEach(el => {
+    el.addEventListener('click', ev => {
+      if (ev.target.classList.contains('exercise-result-add')) return;
+      selectExercise(el);
+    });
+    el.querySelector('.exercise-result-add').addEventListener('click', ev => { ev.stopPropagation(); selectExercise(el); });
+  });
+}
+
+function selectExercise(el) {
+  const ex = JSON.parse(el.dataset.exercise.replace(/&#39;/g, "'"));
+  // Add to workout notes or create exercise list
+  const notesInput = $('#workout-notes');
+  const current = notesInput.value.trim();
+  const exText = `${ex.name} (${ex.muscle}, ${ex.equipment}, ${ex.type})`;
+  notesInput.value = current ? current + '\n' + exText : exText;
+  $('#exercise-search').value = '';
+  $('#exercise-results').style.display = 'none';
+  $('#workout-notes').focus();
+  updateWorkoutAIInsight();
 }
 
 function renderFoodResults(results) {
