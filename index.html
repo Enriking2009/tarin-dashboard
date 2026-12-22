@@ -64,6 +64,119 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
+
+  /* ===== MOBILE FIRST: max-width 767px ===== */
+  @media (max-width: 767px) {
+    :root {
+      --gap: 14px;
+      --card-padding: 18px;
+      --card-radius: 20px;
+      --card-radius-sm: 14px;
+    }
+    html, body { font-size: 16px; }
+    .main { padding: 12px 12px calc(var(--nav-height-safe) + 16px); }
+    .screen-header { margin: -12px -12px 14px; padding: 14px 12px; }
+    .screen-date { font-size: 13px; }
+    .screen-title { font-size: 20px; }
+    .screen-fact { font-size: 12px; padding: 7px 12px; }
+    .card-title { font-size: 14px; }
+    .card-tag { font-size: 11px; padding: 4px 10px; }
+    .card-value { font-size: 32px; }
+    .card-value.small { font-size: 22px; }
+    .card-footer { font-size: 11px; gap: 6px; }
+    .card-chart { min-height: 100px; }
+    .ring-wrap { width: 90px; height: 90px; }
+    .bars { gap: 6px; }
+    .bar { min-width: 32px; max-width: 44px; }
+    .bar-value { font-size: 10px; }
+    .bar-label { font-size: 9px; }
+    .line-chart { min-height: 120px; }
+    .donut-wrap { width: 100px; height: 100px; }
+    .body-map { min-height: 240px; gap: 12px; }
+    .body-map-legend { gap: 10px; }
+    .legend-item { font-size: 11px; }
+    .legend-swatch { width: 14px; height: 14px; }
+    .checklist-item { min-height: 56px; padding: 14px 16px; font-size: 15px; }
+    .checkmark { width: 28px; height: 28px; border-width: 2.5px; }
+    .checkmark svg { width: 18px; height: 18px; }
+    .checklist-sub { font-size: 12px; }
+    .cal-grid { gap: 4px; }
+    .cal-day { min-height: 60px; padding: 8px 5px; border-radius: 10px; }
+    .cal-day-num { font-size: 13px; }
+    .cal-session { font-size: 9px; padding: 3px 6px; }
+    .cal-logged { font-size: 9px; }
+    .race-timeline { padding-left: 24px; }
+    .race-timeline::before { left: 11px; width: 2.5px; }
+    .race-dot { width: 24px; height: 24px; border-width: 3.5px; }
+    .race-name { font-size: 15px; }
+    .race-date { font-size: 12px; }
+    .race-goal { font-size: 12px; }
+    .race-phase { font-size: 10px; padding: 3px 9px; }
+    .year-heatmap { gap: 2.5px; }
+    .year-cell { min-width: 10px; border-radius: 3px; }
+    .year-month { font-size: 10px; }
+    .wearable-card { padding: 16px; gap: 14px; }
+    .wearable-icon { width: 48px; height: 48px; border-radius: 12px; }
+    .wearable-icon svg { width: 24px; height: 24px; }
+    .wearable-name { font-size: 15px; }
+    .wearable-status { font-size: 12px; gap: 8px; }
+    .wearable-status .dot { width: 8px; height: 8px; }
+    .wearable-metrics { font-size: 12px; gap: 18px; }
+    .wearable-metric-value { font-size: 14px; }
+    .analyzer-chart { min-height: 200px; }
+    .analyzer-zones { gap: 8px; }
+    .zone-bar { min-width: 64px; height: 32px; font-size: 11px; }
+    .zone-bar::after { font-size: 9px; bottom: -20px; }
+    .splits-table { font-size: 12px; }
+    .splits-table th, .splits-table td { padding: 10px 12px; }
+    .splits-table th { font-size: 11px; }
+    .btn { height: 48px; padding: 0 24px; font-size: 15px; border-radius: 100px; min-width: 100px; }
+    .btn-sm { height: 40px; padding: 0 16px; font-size: 13px; }
+    .btn-block { width: 100%; }
+    .input, .select, .textarea { height: 52px; padding: 0 16px; font-size: 16px; border-radius: 14px; }
+    .textarea { min-height: 110px; padding: 14px 16px; }
+    .form-label { font-size: 13px; margin-bottom: 7px; }
+    .form-group { margin-bottom: 18px; }
+    .form-row { gap: 14px; }
+    .chip { padding: 10px 18px; font-size: 14px; border-radius: 100px; min-height: 44px; display: inline-flex; align-items: center; }
+    .chip-group { gap: 10px; }
+    .food-result { padding: 14px; gap: 14px; border-radius: 14px; }
+    .food-result-name { font-size: 15px; }
+    .food-result-macros { gap: 14px; font-size: 12px; }
+    .food-result-add { width: 36px; height: 36px; border-radius: 10px; font-size: 20px; }
+    .ai-insight { padding: 16px; border-radius: 16px; }
+    .ai-insight-title { font-size: 14px; }
+    .ai-insight-text { font-size: 14px; line-height: 1.6; }
+    .meal-item { padding: 12px 14px; gap: 14px; border-radius: 12px; }
+    .meal-time { font-size: 12px; }
+    .meal-name { font-size: 15px; }
+    .meal-macros { gap: 12px; font-size: 11px; }
+    .meal-kcal { font-size: 14px; font-weight: 600; }
+    .sheet-handle { width: 44px; height: 6px; margin: 12px auto 8px; }
+    .sheet-header { padding: 10px 20px 6px; }
+    .sheet-title { font-size: 18px; }
+    .sheet-close { width: 40px; height: 40px; border-radius: 11px; }
+    .sheet-close svg { width: 22px; height: 22px; }
+    .sheet-content { padding: 18px 20px calc(24px + env(safe-area-inset-bottom)); }
+    .sheet-footer { padding: 14px 20px; gap: 12px; }
+    .bottom-nav { padding: 6px env(safe-area-inset-left) 6px env(safe-area-inset-right); }
+    .nav-btn { min-height: 56px; min-width: 48px; padding: 8px 6px; border-radius: 14px; margin: 0 3px; }
+    .nav-btn svg { width: 24px; height: 24px; stroke-width: 2.2; }
+    .nav-btn span { font-size: 11px; }
+    .toast-container { left: 12px; right: 12px; bottom: calc(var(--nav-height-safe) + 12px); }
+    .toast { padding: 14px 18px; border-radius: 16px; font-size: 14px; }
+    .toast-icon { width: 26px; height: 26px; border-radius: 8px; }
+    .toast-icon svg { width: 15px; height: 15px; }
+    .card-span-2, .card-span-full { grid-column: 1 / -1; }
+    .macro-bar { height: 30px; border-radius: 8px; }
+    .macro-bar-fill { border-radius: 8px; }
+    .macro-bar-labels { padding: 0 12px; }
+    .macro-bar-label { font-size: 11px; }
+    .macro-bar-label .dot { width: 8px; height: 8px; }
+    .macro-bar-target { font-size: 11px; }
+    .screen-facts { gap: 8px; margin-top: 8px; }
+  }
+
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; overflow: hidden; font-family: 'Manrope', sans-serif; background: #080d14; color: var(--text); font-size: 15px; line-height: 1.5; }
   body { overscroll-behavior: none; touch-action: manipulation; }
