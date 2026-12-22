@@ -2406,10 +2406,6 @@ function updateFoodCalories() {
   updateFoodAIInsight();
 }
 
-['food-protein','food-carbs','food-fat'].forEach(id => {
-  $('#'+id).addEventListener('input', updateFoodCalories);
-});
-
 // ============================================================
 // AI INSIGHTS (Local, $0)
 // ============================================================
